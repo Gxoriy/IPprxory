@@ -1,0 +1,475 @@
+proxies:
+    - client-fingerprint: chrome
+      name: "\U0001F1F0\U0001F1F7KR_1|723KB/s|GPT⁺-KR|YT-KR|GM-KR|0%"
+      network: tcp
+      port: 8686
+      reality-opts:
+        public-key: A3NXnUIT-W0m1Y_leRnv5so2IeCvk9FCFgL31PulfTw
+        short-id: 628b3c90c98ead4f
+      server: 52.79.92.128
+      servername: www.apple.com
+      tls: true
+      type: vless
+      uuid: 1a17b19d-4896-4531-af79-6e91d8ef8228
+    - name: "\U0001F1F0\U0001F1F7KR_2|755KB/s|GPT⁺-KR|YT-KR|NF|GM-KR|50%"
+      password: f5c0eda2-4b97-11ed-bd7c-f23c913c8d2b
+      port: 31433
+      server: a625264e-t9zts0-taxf6m-ieln.kr.oshuawei.com
+      sni: a625264e-t9zts0-taxf6m-ieln.kr.oshuawei.com
+      tls: true
+      type: http
+      username: f5c0eda2-4b97-11ed-bd7c-f23c913c8d2b
+    - name: "\U0001F1F7\U0001F1F4RO_1|315KB/s|GPT⁺-RO|YT-RO|NF|D+|GM-RO|0%"
+      password: ""
+      port: "9002"
+      server: 84.239.14.149
+      skip-cert-verify: true
+      tls: true
+      type: http
+      username: ""
+    - name: "\U0001F1F7\U0001F1F4RO_2|231KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      password: ""
+      port: "9002"
+      server: 84.239.14.159
+      skip-cert-verify: true
+      tls: true
+      type: http
+      username: ""
+    - name: "\U0001F1F7\U0001F1F4RO_3|183KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      password: ""
+      port: "9002"
+      server: 84.239.14.152
+      skip-cert-verify: true
+      tls: true
+      type: http
+      username: ""
+    - name: "\U0001F1F7\U0001F1F4RO_4|184KB/s|GPT⁺-RO|YT-CN|NF|0%"
+      password: ""
+      port: "9002"
+      server: 84.239.49.39
+      skip-cert-verify: true
+      tls: true
+      type: http
+      username: ""
+    - name: "\U0001F1F7\U0001F1F4RO_5|143KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      password: ""
+      port: "9002"
+      server: 84.239.14.160
+      skip-cert-verify: true
+      tls: true
+      type: http
+      username: ""
+    - client-fingerprint: chrome
+      name: "\U0001F1F8\U0001F1ECSG_1|472KB/s|GPT⁺-SG|YT-SG|GM-SG|3%"
+      network: tcp
+      port: 8686
+      reality-opts:
+        public-key: A3NXnUIT-W0m1Y_leRnv5so2IeCvk9FCFgL31PulfTw
+        short-id: 628b3c90c98ead4f
+      server: 18.141.161.105
+      servername: www.apple.com
+      tls: true
+      type: vless
+      uuid: 1a17b19d-4896-4531-af79-6e91d8ef8228
+    - alpn:
+        - h3
+      auth_str: dongtaiwang.com
+      down: "1000"
+      name: "\U0001F1E9\U0001F1EADE_1|1.5MB/s|GPT⁺-DE|YT-NL|NF|D+|GM-NL|0%"
+      obfs: ""
+      port: "54177"
+      protocol: udp
+      server: 5.83.129.90
+      skip-cert-verify: true
+      sni: apple.com
+      type: hysteria
+      up: "500"
+    - alpn:
+        - h3
+      auth_str: dongtaiwang.com
+      down: "1000"
+      name: "\U0001F1E9\U0001F1EADE_2|1.3MB/s|GPT⁺-DE|YT-NL|NF|D+|GM-NL|0%"
+      obfs: ""
+      port: "20088"
+      protocol: udp
+      server: 5.83.129.153
+      skip-cert-verify: true
+      sni: apple.com
+      type: hysteria
+      up: "500"
+    - client-fingerprint: chrome
+      name: "\U0001F1ED\U0001F1F0HK_1|246KB/s|YT-CN|NF|D+|0%"
+      password: BxceQaOe
+      port: "29443"
+      server: 16.163.129.5
+      skip-cert-verify: true
+      sni: t.me/ripaojiedian
+      type: trojan
+      udp: true
+    - down: ""
+      fingerprint: ""
+      name: "\U0001F1F8\U0001F1ECSG_2|451KB/s|GPT⁺-SG|YT-SG|NF-SG|GM-SG|4%"
+      obfs: ""
+      obfs-password: ""
+      password: qQe1z5kU8kN6SlKnDt9Ru3Qp
+      port: "443"
+      server: 13.213.12.36
+      skip-cert-verify: true
+      sni: vpn-sg-001.fastervpn.world
+      type: hysteria2
+      up: ""
+    - name: "\U0001F1ED\U0001F1F0HK_2|151KB/s|YT-CN|NF|D+|0%"
+      network: tcp
+      password: BxceQaOe
+      port: 29443
+      server: 16.163.129.5
+      skip-cert-verify: true
+      sni: t.me%2Fripaojiedian
+      type: trojan
+    - client-fingerprint: edge
+      flow: xtls-rprx-vision
+      name: "\U0001F1FB\U0001F1F3VN_1|184KB/s|GPT-VN|YT-RU|NF"
+      port: 8443
+      reality-opts:
+        public-key: 10rVZPoOUP1TlQviIAsQ_jAROX0fRQxH0C92nq_zGQc
+        short-id: 43dcff53849b81e6
+      server: 160.191.164.164
+      servername: auto.quattro-tech.ru
+      skip-cert-verify: true
+      tls: true
+      type: vless
+      udp: true
+      uuid: 497631c4-a1a4-0030-a86a-f42873473bb6
+    - client-fingerprint: chrome
+      flow: xtls-rprx-vision
+      name: "\U0001F1FA\U0001F1F8US_1|191KB/s|GPT⁺-US|YT-US|NF|D+|GM-US|4%"
+      port: 443
+      reality-opts:
+        public-key: gBbDGetRYgZlsyjJlE9C38PG-fPzk_8ClyVNkIef-Xw
+        short-id: 50dfd2a964fcc2f9
+      server: 192.220.11.249
+      servername: www.cloudflare.com
+      skip-cert-verify: true
+      tls: true
+      type: vless
+      udp: true
+      uuid: 2f51336f-0c8b-4aeb-9069-fee8e15ea636
+    - client-fingerprint: chrome
+      name: "\U0001F1EF\U0001F1F5JP_1|195KB/s|GPT⁺-JP|YT-JP|NF|GM-JP|0%"
+      port: 443
+      reality-opts:
+        public-key: aW52dpxW-umVvMOHPRCDsnHnJjuM8_S1FScLJQrVrG8
+        short-id: a32e8c4a
+      server: 43.165.186.226
+      servername: www.sony.com
+      skip-cert-verify: true
+      tls: true
+      type: vless
+      udp: true
+      uuid: 3dc3b4ef-c3f6-4ef3-9e03-e0a8fd82b7be
+    - multiplexing: MULTIPLEXING_LOW
+      name: "\U0001F1FA\U0001F1F8US_2|441KB/s|GPT⁺-US|YT-CN|NF|D+|0%"
+      password: dongtaiwang.com
+      port: 34567
+      server: 157.254.223.44
+      transport: TCP
+      type: mieru
+      username: dongtaiwang.com
+    - alpn:
+        - h2
+        - http/1.1
+      encryption: none
+      name: "\U0001F1E9\U0001F1EADE_3|170KB/s|GPT⁺-DE|YT-US|NF"
+      network: xhttp
+      port: "8443"
+      server: securitytrails.com
+      servername: api.somethingelse.dpdns.org
+      tls: true
+      type: vless
+      udp: true
+      uuid: 3a5fd8d7-4182-4f65-a005-ee8d39fe96b9
+      xhttp-opts:
+        host: api.somethingelse.dpdns.org
+        mode: auto
+        path: /forall
+      xudp: true
+    - alpn:
+        - h3
+      name: "\U0001F1EC\U0001F1E7GB_1|2.2MB/s|GPT⁺-DE|YT-DE|NF|0%"
+      password: FR+3uZ+qu5lMaeIEV2OeBK3sQJmmMiABg57L4KFWK78=
+      port: 8443
+      server: vpn.the2oser.lol
+      sni: vpn.the2oser.lol
+      type: hysteria2
+      udp: true
+    - name: "\U0001F1FA\U0001F1F8US_3|278KB/s|GPT⁺-US|YT-US|NF-SG|GM-US|0%"
+      password: 92918692-d7b2-4fe9-a321-876585dd1368
+      port: 50000
+      server: us200m.jiasu.asia
+      sni: us200m.jiasu.asia
+      type: trojan
+      udp: true
+    - name: "\U0001F1FA\U0001F1F8US_4|409KB/s|GPT⁺-US|YT-US|NF-SG|GM-US|0%"
+      password: 34b39b5a-6922-418a-8fe2-ed7cbc528cb9
+      port: 50000
+      server: us200m.jiasu.asia
+      sni: us200m.jiasu.asia
+      type: trojan
+      udp: true
+    - name: "\U0001F1ED\U0001F1F0HK_3|962KB/s|YT-CN|NF|D+|1%"
+      password: <password>
+      port: 8443
+      server: cc17a031-t9zts0-titr5n-1hhyy.hkt.cdnhuawei.com
+      sni: cc17a031-t9zts0-titr5n-1hhyy.hkt.cdnhuawei.com
+      tls: true
+      type: http
+      username: c594c7ec-8b10-11ef-a2b8-f23c9164ca5d
+    - name: "\U0001F1FA\U0001F1F8US_5|371KB/s|GPT⁺-US|YT-US|NF|GM-US|11%"
+      password: a6ddfc37-05eb-11ed-af40-f23c91cfbbc9
+      port: 443
+      server: f082be17-t9zts0-tkhmfr-1jm8i.sj.oshuawei.com
+      sni: f082be17-t9zts0-tkhmfr-1jm8i.sj.oshuawei.com
+      tls: true
+      type: http
+      username: a6ddfc37-05eb-11ed-af40-f23c91cfbbc9
+    - name: "\U0001F1FA\U0001F1F8US_6|390KB/s|GPT⁺-US|YT-US|NF|11%"
+      password: 61c4be90-6235-11ec-a8bf-f23c91cfbbc9
+      port: 443
+      server: 887e72ad-t9zts0-tr9h64-1f1f1.sj.oshuawei.com
+      sni: 887e72ad-t9zts0-tr9h64-1f1f1.sj.oshuawei.com
+      tls: true
+      type: http
+      username: 61c4be90-6235-11ec-a8bf-f23c91cfbbc9
+    - name: "\U0001F1EC\U0001F1E7GB_2|223KB/s|GPT⁺-GB|NF-GB|GM-GB|62%"
+      password: d6abdbda-fe9d-11ec-bb74-f23c9164ca5d
+      port: 443
+      server: 703dc447-t9zts0-td95qh-1isea.uk.oshuawei.com
+      sni: 703dc447-t9zts0-td95qh-1isea.uk.oshuawei.com
+      tls: true
+      type: http
+      username: d6abdbda-fe9d-11ec-bb74-f23c9164ca5d
+    - name: "\U0001F1F7\U0001F1F4RO_6|295KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.14.147
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_7|151KB/s|GPT⁺-RO|YT-RO|NF|D+|GM-RO|0%"
+      port: 9002
+      server: 84.239.14.149
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_8|381KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.14.148
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1EC\U0001F1E7GB_3|171KB/s|GPT⁺-GB|YT-GB|NF-GB|GM-GB|62%"
+      password: 0fcf5a7a-e1b7-11ec-a352-f23c91cfbbc9
+      port: 443
+      server: 1e32fec0-t9zts0-tq9o8d-1d3bw.uk.oshuawei.com
+      sni: 1e32fec0-t9zts0-tq9o8d-1d3bw.uk.oshuawei.com
+      tls: true
+      type: http
+      username: 0fcf5a7a-e1b7-11ec-a352-f23c91cfbbc9
+    - name: "\U0001F1F7\U0001F1F4RO_9|164KB/s|GPT⁺-RO|YT-RU|0%"
+      port: 9002
+      server: 84.239.49.38
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_10|290KB/s|GPT⁺-RO|YT-CN|NF|0%"
+      port: 9002
+      server: 84.239.49.160
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_11|245KB/s|GPT⁺-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.49.162
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_12|272KB/s|GPT⁺-RO|YT-CN|NF|D+|0%"
+      port: 9002
+      server: 84.239.49.227
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_13|196KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.14.160
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_14|253KB/s|GPT⁺-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.14.154
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_15|394KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.14.157
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_16|321KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.14.152
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - client-fingerprint: chrome
+      encryption: none
+      flow: xtls-rprx-vision
+      name: "\U0001F1F5\U0001F1F1PL_1|287KB/s|GPT⁺-PL|YT-RU|NF|43%"
+      network: tcp
+      port: "443"
+      reality-opts:
+        public-key: v78yAb9eo19LuR0e08mB_cnAS-QLlvqRkEZoKs7q2mU
+        short-id: 30e530274c0c72cc
+      server: pl.karzino-connected.com
+      servername: pl.karzino-connected.com
+      tls: true
+      type: vless
+      udp: true
+      uuid: ef3e206d-3cbc-4254-8374-df04fe35a762
+      xudp: true
+    - http-opts:
+        headers:
+            Host:
+                - www.icloud.com
+        path:
+            - /
+      name: "\U0001F1EB\U0001F1F7FR_1|473KB/s|GPT⁺-DE|YT-DE|NF|GM-DE"
+      network: http
+      port: "1418"
+      server: mtnnet.sanaiehdasti.com
+      type: vless
+      udp: true
+      uuid: 1d1b43d1-2dc1-4cb9-87b4-2e9508f1e0dc
+      xudp: true
+    - http-opts:
+        headers:
+            Host:
+                - www.icloud.com
+        path:
+            - /
+      name: "\U0001F1EB\U0001F1F7FR_2|323KB/s|GPT⁺-DE|YT-DE|NF|GM-DE"
+      network: http
+      port: "1323"
+      server: allnet.sanaiehdasti.com
+      type: vless
+      udp: true
+      uuid: 1d1b43d1-2dc1-4cb9-87b4-2e9508f1e0dc
+      xudp: true
+    - name: "\U0001F1F7\U0001F1F4RO_17|191KB/s|GPT⁺-RO|YT-RO|NF|GM-RO"
+      port: 9002
+      server: 193.176.84.40
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_18|151KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.49.233
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_19|202KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%|noCache"
+      port: 9002
+      server: 84.239.14.158
+      skip-cert-verify: true
+      sni: www.bing.com
+      sub_tag: noCache
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_20|135KB/s|GPT⁺-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.49.192
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_21|130KB/s|GPT⁺-RO|YT-US|NF|0%|noCache"
+      port: 9002
+      server: 84.239.49.59
+      skip-cert-verify: true
+      sni: www.bing.com
+      sub_tag: noCache
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_22|211KB/s|GPT⁺-RO|YT-US|NF|GM-TM|0%|noCache"
+      port: 9002
+      server: 84.239.49.248
+      skip-cert-verify: true
+      sni: www.bing.com
+      sub_tag: noCache
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_23|136KB/s|GPT⁺-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.49.229
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_24|146KB/s|GPT⁺-RO|YT-FR|NF|D+|GM-FR|0%"
+      port: 9002
+      server: 84.239.49.53
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_25|139KB/s|GPT⁺-RO|YT-US|NF|GM-TM|0%|noCache"
+      port: 9002
+      server: 84.239.49.41
+      skip-cert-verify: true
+      sni: www.bing.com
+      sub_tag: noCache
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_26|235KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.14.156
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_27|298KB/s|GPT⁺-RO|YT-US|NF|GM-TM|0%"
+      port: 9002
+      server: 84.239.49.42
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F7\U0001F1F4RO_28|282KB/s|GPT⁺-RO|YT-RO|NF|GM-RO|0%"
+      port: 9002
+      server: 84.239.14.146
+      skip-cert-verify: true
+      sni: www.bing.com
+      tls: true
+      type: http
+    - name: "\U0001F1F0\U0001F1F7KR_3|848KB/s|GPT⁺-KR|YT-KR|NF|GM-KR|50%"
+      password: 1ec223c0-1ed9-11ec-a8bf-f23c91cfbbc9
+      port: 31433
+      server: b0e5a712-t9zts0-tsjk4v-1atkp.kr.oshuawei.com
+      sni: b0e5a712-t9zts0-tsjk4v-1atkp.kr.oshuawei.com
+      tls: true
+      type: http
+      username: 1ec223c0-1ed9-11ec-a8bf-f23c91cfbbc9

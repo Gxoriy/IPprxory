@@ -1,0 +1,23 @@
+[package]
+name = "iprelay-subscription"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+iprelay-core = { workspace = true }
+iprelay-store = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml_ng = { workspace = true }
+base64 = { workspace = true }
+url = { workspace = true }
+percent-encoding = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+chrono = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

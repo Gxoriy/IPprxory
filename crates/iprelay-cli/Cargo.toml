@@ -1,0 +1,32 @@
+[package]
+name = "iprelay-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "iprelay"
+path = "src/main.rs"
+
+[dependencies]
+iprelay-core = { workspace = true }
+iprelay-proto = { workspace = true }
+iprelay-store = { workspace = true }
+iprelay-pool = { workspace = true }
+iprelay-probe = { workspace = true }
+iprelay-dataplane = { workspace = true }
+iprelay-api = { workspace = true }
+iprelay-subscription = { workspace = true }
+tokio = { workspace = true }
+axum = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+reqwest = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }

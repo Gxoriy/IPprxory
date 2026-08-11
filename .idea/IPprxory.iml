@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module type="JAVA_MODULE" version="4">
+  <component name="NewModuleRootManager" inherit-compiler-output="true">
+    <exclude-output />
+    <content url="file://$MODULE_DIR$">
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-api/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-cli/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-core/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-dataplane/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-dataplane/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-pool/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-probe/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-proto/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-selector/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-store/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-subscription/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-bridge/src" isTestSource="false" />
+      <excludeFolder url="file://$MODULE_DIR$/target" />
+    </content>
+    <orderEntry type="inheritedJdk" />
+    <orderEntry type="sourceFolder" forTests="false" />
+  </component>
+</module>

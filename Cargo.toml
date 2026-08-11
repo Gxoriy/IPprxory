@@ -1,0 +1,94 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+license = "Proprietary"
+authors = ["iprelay team"]
+
+[workspace.dependencies]
+# --- 运行时 ---
+tokio = { version = "1", features = ["full"] }
+futures = "0.3"
+
+# --- 序列化 / 配置 ---
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+# --- 错误 ---
+anyhow = "1"
+thiserror = "1"
+
+# --- 日志 ---
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt", "time"] }
+tracing-appender = "0.2"
+
+# --- CLI ---
+clap = { version = "4", features = ["derive"] }
+
+# --- 并发数据结构 ---
+arc-swap = "1"
+dashmap = "6"
+parking_lot = "0.12"
+
+# --- HTTP / API ---
+axum = { version = "0.8", features = ["macros"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "fs", "trace"] }
+httparse = "1"
+http = "1"
+
+# --- 探测客户端 ---
+reqwest = { version = "0.12", features = ["socks", "json"] }
+
+# --- 存储 ---
+# 使用 sqlx Any 驱动：默认 SQLite（零依赖、开箱即用），生产可切 PostgreSQL（仅改 DSN）
+sqlx = { version = "0.8", default-features = false, features = [
+    "runtime-tokio",
+    "any",
+    "sqlite",
+    "postgres",
+    "chrono",
+] }
+
+# --- 工具 ---
+rand = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+base64 = "0.22"
+hex = "0.4"
+sha2 = "0.10"
+aes-gcm = "0.10"
+url = "2"
+percent-encoding = "2"
+serde_yaml_ng = "0.10"
+
+# --- TLS（HTTPS 上游：代理 over TLS） ---
+rustls = "0.22"
+tokio-rustls = "0.25"
+webpki-roots = "0.26"
+
+# --- 内部 crate ---
+iprelay-core = { path = "crates/iprelay-core" }
+iprelay-proto = { path = "crates/iprelay-proto" }
+iprelay-selector = { path = "crates/iprelay-selector" }
+iprelay-pool = { path = "crates/iprelay-pool" }
+iprelay-probe = { path = "crates/iprelay-probe" }
+iprelay-store = { path = "crates/iprelay-store" }
+iprelay-api = { path = "crates/iprelay-api" }
+iprelay-dataplane = { path = "crates/iprelay-dataplane" }
+iprelay-cli = { path = "crates/iprelay-cli" }
+iprelay-subscription = { path = "crates/iprelay-subscription" }
+iprelay-bridge = { path = "crates/iprelay-bridge" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+opt-level = 3
+strip = true

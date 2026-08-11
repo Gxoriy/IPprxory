@@ -1,0 +1,22 @@
+[package]
+name = "iprelay-pool"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+iprelay-core = { workspace = true }
+iprelay-selector = { workspace = true }
+iprelay-store = { workspace = true }
+iprelay-probe = { workspace = true }
+iprelay-bridge = { workspace = true }
+tokio = { workspace = true }
+arc-swap = { workspace = true }
+dashmap = { workspace = true }
+parking_lot = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }

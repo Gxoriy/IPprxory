@@ -1,0 +1,25 @@
+[package]
+name = "iprelay-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+iprelay-core = { workspace = true }
+iprelay-pool = { workspace = true }
+iprelay-probe = { workspace = true }
+iprelay-subscription = { workspace = true }
+iprelay-store = { workspace = true }
+iprelay-dataplane = { workspace = true }
+axum = { workspace = true }
+tower = { workspace = true }
+tower-http = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+anyhow = { workspace = true }
+uuid = { workspace = true }

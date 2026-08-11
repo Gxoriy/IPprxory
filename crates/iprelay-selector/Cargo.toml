@@ -1,0 +1,13 @@
+[package]
+name = "iprelay-selector"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+iprelay-core.workspace = true
+serde.workspace = true
+rand.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]

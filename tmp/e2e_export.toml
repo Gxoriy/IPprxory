@@ -1,0 +1,70 @@
+# iprelay 端到端验收配置（隔离库，不污染主库）
+
+[server]
+http_listen = "127.0.0.1:18080"
+socks5_listen = "127.0.0.1:11080"
+admin_listen = "127.0.0.1:18001"
+public_host = "proxy.yuyun.mhlnf.cn"
+idle_timeout_secs = 300
+dial_timeout_ms = 10000
+max_connections = 0
+
+[pool]
+default_ttl_secs = 86400
+pre_expire_stop_alloc_secs = 300
+drain_grace_secs = 60
+snapshot_interval_ms = 2000
+lifecycle_tick_secs = 5
+default_proto = "http"
+dead_retention_secs = 3600
+
+[selector]
+strategy = "round"
+max_fails = 3
+fail_timeout_secs = 60
+max_retry_nodes = 3
+sticky_ttl_secs = 600
+allow_degraded_fallback = true
+
+[probe]
+enabled = false
+mode = "tiered"
+full_interval_secs = 60
+full_targets = ["https://www.google.com/generate_204"]
+l0_interval_secs = 60
+l1_interval_secs = 300
+l2_interval_secs = 1800
+l1_targets = ["http://www.gstatic.com/generate_204"]
+l2_targets = ["https://api.ipify.org?format=text"]
+quorum = 2
+concurrency = 2000
+timeout_ms = 8000
+passive_enabled = true
+adaptive_success_threshold = 10
+dead_recheck_secs = 600
+probe_on_import = false
+
+[auth]
+require_proxy_auth = false
+admin_token = "e2e-secret"
+
+[compliance]
+domain_whitelist_enforce = false
+global_allowed_domains = []
+audit_enabled = true
+audit_retention_days = 180
+
+[storage]
+data_dir = "E:/IPprxory/tmp/e2e_export_data"
+database_url = "sqlite:E:/IPprxory/tmp/e2e_export_data/iprelay.db?mode=rwc"
+flush_interval_secs = 10
+probe_retention_secs = 604800
+
+[log]
+level = "info"
+dir = "tmp/e2e_export_data/logs"
+json = false
+stdout = true
+
+[security]
+master_key = "e2e-change-me"

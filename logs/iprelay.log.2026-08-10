@@ -1,0 +1,24 @@
+2026-08-10T10:18:16.231343Z  INFO iprelay: iprelay 启动中 version="0.1.0" mode=All
+2026-08-10T10:18:16.280942Z  INFO iprelay_store: 连接数据库 url=sqlite:./data/iprelay.db?mode=rwc dialect=Sqlite
+2026-08-10T10:18:16.560021Z  INFO iprelay_store: 已应用迁移 migration="0001_nodes"
+2026-08-10T10:18:16.561412Z  INFO iprelay_store: 已应用迁移 migration="0002_nodes_idx"
+2026-08-10T10:18:16.562225Z  INFO iprelay_store: 已应用迁移 migration="0003_nodes_idx_expire"
+2026-08-10T10:18:16.562831Z  INFO iprelay_store: 已应用迁移 migration="0004_credentials"
+2026-08-10T10:18:16.563357Z  INFO iprelay_store: 已应用迁移 migration="0005_settings"
+2026-08-10T10:18:16.563819Z  INFO iprelay_store: 已应用迁移 migration="0006_probe_results"
+2026-08-10T10:18:16.564208Z  INFO iprelay_store: 已应用迁移 migration="0007_probe_idx"
+2026-08-10T10:18:16.564588Z  INFO iprelay_store: 已应用迁移 migration="0008_audit"
+2026-08-10T10:18:16.564927Z  INFO iprelay_store: 已应用迁移 migration="0009_audit_idx"
+2026-08-10T10:18:16.573434Z  INFO iprelay_pool: 从存储载入节点 count=0
+2026-08-10T10:18:16.574492Z  INFO iprelay: 节点池已就绪 nodes=0
+2026-08-10T10:18:16.576774Z  INFO iprelay_dataplane: 载入南向凭据 count=0
+2026-08-10T10:18:16.590915Z  INFO iprelay: 探测调度器已启动 mode=Tiered
+2026-08-10T10:18:16.594143Z  INFO iprelay_dataplane: 南向 SOCKS5 代理已监听 addr=0.0.0.0:11080
+2026-08-10T10:18:16.594138Z  INFO iprelay_dataplane: 南向 HTTP 代理已监听（CONNECT + 普通请求） addr=0.0.0.0:18080
+2026-08-10T10:18:16.607751Z  INFO iprelay_api: 已托管 Web UI 静态资源 dir="E://IPprxory//web"
+2026-08-10T10:18:16.608217Z  INFO iprelay: 管理 API / Web UI 已监听 addr=0.0.0.0:18000
+2026-08-10T10:19:02.588491Z  INFO iprelay_pool: 探测模式已切换 mode=full
+2026-08-10T10:19:03.301003Z  INFO iprelay_pool: 探测模式已切换 mode=tiered
+2026-08-10T10:19:10.941414Z  INFO iprelay_probe::scheduler: 手动触发探测 count=3
+2026-08-10T10:19:21.296259Z  INFO iprelay_dataplane: 载入南向凭据 count=1
+2026-08-10T10:19:52.032819Z  INFO iprelay_probe::scheduler: 手动触发探测 count=2

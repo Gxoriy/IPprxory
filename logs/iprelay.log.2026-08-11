@@ -1,0 +1,79 @@
+2026-08-11T01:23:08.344860Z  INFO iprelay: iprelay 启动中 version="0.1.0" mode=All
+2026-08-11T01:23:08.345262Z  INFO iprelay_store: 连接数据库 url=sqlite:./data/iprelay.db?mode=rwc dialect=Sqlite
+2026-08-11T01:23:08.377396Z  INFO iprelay_pool: 从存储载入节点 count=3
+2026-08-11T01:23:08.377862Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T01:23:08.378094Z  INFO iprelay: 节点池已就绪 nodes=3
+2026-08-11T01:23:08.378585Z  INFO iprelay_dataplane: 载入南向凭据 count=1
+2026-08-11T01:23:08.378709Z  INFO iprelay: 探测调度器已启动 mode=Tiered
+2026-08-11T01:23:08.380076Z  INFO iprelay_dataplane: 南向 SOCKS5 代理已监听 addr=0.0.0.0:11080
+2026-08-11T01:23:08.380076Z  INFO iprelay_dataplane: 南向 HTTP 代理已监听（CONNECT + 普通请求） addr=0.0.0.0:18080
+2026-08-11T01:23:08.380483Z  INFO iprelay_api: 已托管 Web UI 静态资源 dir="./web"
+2026-08-11T01:23:08.380661Z  INFO iprelay: 管理 API / Web UI 已监听 addr=0.0.0.0:18000
+2026-08-11T01:23:08.385324Z  INFO iprelay_pool::lifecycle: 生命周期检查 rep=TickReport { entered_draining: 0, force_closed: 0, force_closed_conns: 0, removed: 0, gc_dead: 3 }
+2026-08-11T06:02:45.652101Z  INFO iprelay: iprelay 启动中 version="0.1.0" mode=All
+2026-08-11T06:02:45.652514Z  INFO iprelay_store: 连接数据库 url=sqlite:./data/iprelay.db?mode=rwc dialect=Sqlite
+2026-08-11T06:02:45.659417Z  INFO iprelay_pool: 从存储载入节点 count=53
+2026-08-11T06:02:45.659987Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T06:02:45.660184Z  INFO iprelay: 节点池已就绪 nodes=53
+2026-08-11T06:02:45.661105Z  INFO iprelay_dataplane: 载入南向凭据 count=1
+2026-08-11T06:02:45.663256Z  INFO iprelay_dataplane: 南向 SOCKS5 代理已监听 addr=127.0.0.1:11080
+2026-08-11T06:02:45.663257Z  INFO iprelay_dataplane: 南向 HTTP 代理已监听（CONNECT + 普通请求） addr=127.0.0.1:18080
+2026-08-11T06:02:45.663573Z  INFO iprelay_api: 已托管 Web UI 静态资源 dir="./web"
+2026-08-11T06:02:45.664645Z  INFO iprelay: 管理 API / Web UI 已监听 addr=127.0.0.1:18001
+2026-08-11T06:05:20.560069Z  INFO iprelay: iprelay 启动中 version="0.1.0" mode=All
+2026-08-11T06:05:20.560209Z  INFO iprelay_store: 连接数据库 url=sqlite://tmp/e2e_export_data/iprelay.db?mode=rwc dialect=Sqlite
+2026-08-11T06:05:20.566350Z  INFO iprelay_pool: 从存储载入节点 count=53
+2026-08-11T06:05:20.566699Z  INFO iprelay: 节点池已就绪 nodes=53
+2026-08-11T06:05:20.566894Z  INFO iprelay_dataplane: 载入南向凭据 count=0
+2026-08-11T06:05:20.567964Z  INFO iprelay_dataplane: 南向 HTTP 代理已监听（CONNECT + 普通请求） addr=127.0.0.1:18080
+2026-08-11T06:05:20.567971Z  INFO iprelay_dataplane: 南向 SOCKS5 代理已监听 addr=127.0.0.1:11080
+2026-08-11T06:05:20.568156Z  INFO iprelay_api: 已托管 Web UI 静态资源 dir="./web"
+2026-08-11T06:05:20.568417Z  INFO iprelay: 管理 API / Web UI 已监听 addr=127.0.0.1:18001
+2026-08-11T06:05:37.225564Z  INFO iprelay_dataplane: 载入南向凭据 count=1
+2026-08-11T06:05:37.588693Z  INFO iprelay_api: 导出订阅已分发 token=f28365…866f mode=entry format="clash" nodes=2
+2026-08-11T06:05:37.680303Z  INFO iprelay_api: 导出订阅已分发 token=f28365…866f mode=entry format="clash" nodes=2
+2026-08-11T06:06:00.475077Z  INFO iprelay_api: 导出订阅已分发 token=f28365…866f mode=entry format="v2ray" nodes=2
+2026-08-11T06:06:00.575605Z  INFO iprelay_api: 导出订阅已分发 token=f28365…866f mode=entry format="v2ray" nodes=2
+2026-08-11T06:06:00.986067Z  INFO iprelay_api: 导出订阅已分发 token=39854c…f6df mode=upstream format="clash" nodes=53
+2026-08-11T06:06:01.066835Z  INFO iprelay_api: 导出订阅已分发 token=39854c…f6df mode=upstream format="clash" nodes=53
+2026-08-11T06:06:56.724827Z  INFO iprelay_api: 导出订阅已分发 token=39854c…f6df mode=upstream format="clash" nodes=53
+2026-08-11T06:09:52.999635Z  INFO iprelay: iprelay 启动中 version="0.1.0" mode=All
+2026-08-11T06:09:52.999824Z  INFO iprelay_store: 连接数据库 url=sqlite://tmp/e2e_export_data/iprelay.db?mode=rwc dialect=Sqlite
+2026-08-11T06:09:53.006569Z  INFO iprelay_pool: 从存储载入节点 count=53
+2026-08-11T06:09:53.007251Z  INFO iprelay: 节点池已就绪 nodes=53
+2026-08-11T06:09:53.007728Z  INFO iprelay_dataplane: 载入南向凭据 count=1
+2026-08-11T06:09:53.009057Z  INFO iprelay_dataplane: 南向 SOCKS5 代理已监听 addr=127.0.0.1:11080
+2026-08-11T06:09:53.009054Z  INFO iprelay_dataplane: 南向 HTTP 代理已监听（CONNECT + 普通请求） addr=127.0.0.1:18080
+2026-08-11T06:09:53.009626Z  INFO iprelay_api: 已托管 Web UI 静态资源 dir="./web"
+2026-08-11T06:09:53.009708Z  INFO iprelay: 管理 API / Web UI 已监听 addr=127.0.0.1:18001
+2026-08-11T06:09:59.123590Z  INFO iprelay_api: 导出订阅已分发 token=31a7e3…b10b mode=upstream format="clash" nodes=53
+2026-08-11T06:09:59.202763Z  INFO iprelay_api: 导出订阅已分发 token=31a7e3…b10b mode=upstream format="clash" nodes=53
+2026-08-11T06:09:59.496064Z  INFO iprelay_api: 导出订阅已分发 token=31a7e3…b10b mode=upstream format="clash" nodes=53
+2026-08-11T07:05:19.872726Z  INFO iprelay: iprelay 启动中 version="0.1.0" mode=All
+2026-08-11T07:05:19.873108Z  INFO iprelay_store: 连接数据库 url=sqlite:./data/iprelay.db?mode=rwc dialect=Sqlite
+2026-08-11T07:05:19.914184Z  INFO iprelay_pool: 从存储载入节点 count=0
+2026-08-11T07:05:19.914811Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T07:05:19.915085Z  INFO iprelay: 节点池已就绪 nodes=0
+2026-08-11T07:05:19.915870Z  INFO iprelay_dataplane: 载入南向凭据 count=1
+2026-08-11T07:05:19.916032Z  INFO iprelay: 探测调度器已启动 mode=Tiered
+2026-08-11T07:05:19.917636Z  INFO iprelay_dataplane: 南向 HTTP 代理已监听（CONNECT + 普通请求） addr=0.0.0.0:18080
+2026-08-11T07:05:19.917640Z  INFO iprelay_dataplane: 南向 SOCKS5 代理已监听 addr=0.0.0.0:11080
+2026-08-11T07:05:19.918371Z  INFO iprelay_api: 已托管 Web UI 静态资源 dir="./web"
+2026-08-11T07:05:19.918485Z  INFO iprelay: 管理 API / Web UI 已监听 addr=0.0.0.0:18000
+2026-08-11T07:07:32.047925Z  INFO iprelay_pool: 从存储载入节点 count=0
+2026-08-11T07:07:32.048542Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T07:07:42.941242Z  INFO iprelay_pool: 从存储载入节点 count=0
+2026-08-11T07:07:42.941582Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T07:08:38.396428Z  INFO iprelay_probe::scheduler: 手动触发探测 count=1000
+2026-08-11T07:12:53.036818Z  INFO iprelay_pool: 从存储载入节点 count=1000
+2026-08-11T07:12:53.037380Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T07:13:26.516460Z  INFO iprelay_api: 导出订阅已分发 token=b6fbb2…01fc mode=entry format="clash" nodes=2
+2026-08-11T07:17:39.289240Z  INFO iprelay_pool: 从存储载入节点 count=1000
+2026-08-11T07:17:39.290004Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T07:21:37.432211Z  INFO iprelay_dataplane: 转发完成 inbound="http_connect" node=104.207.62.246:3129 upstream_proto=http target=cp.cloudflare.com up=176 down=1634 ms=1398 timed_out=false
+2026-08-11T07:21:37.585568Z  INFO iprelay_dataplane: 转发完成 inbound="http_connect" node=104.207.63.221:3129 upstream_proto=http target=cp.cloudflare.com up=176 down=1634 ms=1383 timed_out=false
+2026-08-11T07:21:37.897797Z  INFO iprelay_dataplane: 转发完成 inbound="socks5" node=216.26.232.94:3129 upstream_proto=http target=cp.cloudflare.com up=176 down=1632 ms=1883 timed_out=false
+2026-08-11T07:21:39.239090Z  INFO iprelay_dataplane: 转发完成 inbound="socks5" node=104.207.53.201:3129 upstream_proto=http target=cp.cloudflare.com up=176 down=1634 ms=3126 timed_out=false
+2026-08-11T07:21:49.041612Z  INFO iprelay_pool: 从存储载入节点 count=1000
+2026-08-11T07:21:49.044778Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T07:22:38.908702Z  INFO iprelay_probe::scheduler: 手动触发探测 count=1000

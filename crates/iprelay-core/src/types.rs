@@ -291,6 +291,11 @@ pub struct Node {
     #[serde(default)]
     pub skip_cert_verify: bool,
 
+    /// 地理定位信息（导入/订阅同步时由 Melissa IP 定位回填）。
+    /// 含 city/province/postal/country/isp/lat/lon/domain/conn_speed/conn_type/utc_offset。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geo: Option<serde_json::Value>,
+
     pub health: Health,
 }
 
@@ -745,6 +750,7 @@ mod tests {
             bridge_port: None,
             tls: false,
             skip_cert_verify: false,
+            geo: None,
             health: Health::default(),
         };
         let u = n.proxy_url();

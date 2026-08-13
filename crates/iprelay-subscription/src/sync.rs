@@ -10,6 +10,7 @@
 //!   桥接启用后由数据面改写，本模块无需改动。
 //! - **失败可观测**：拉取 / 解析 / 落库任意一步失败都写回 `subscriptions.last_status/last_error`。
 
+use crate::geo::enrich_nodes_geo;
 use crate::{fetch::fetch_subscription_text, parse_any, ParsedNode};
 use iprelay_core::types::{Health, Node, NodeState, Subscription};
 use iprelay_store::Store;
@@ -84,7 +85,7 @@ pub async fn sync_subscription_text(
         .map(|n| (n.id.clone(), (n.health.clone(), n.state, n.created_at)))
         .collect();
 
-    let new_nodes: Vec<Node> = parsed
+    let mut new_nodes: Vec<Node> = parsed
         .nodes
         .into_iter()
         .map(|n: ParsedNode| {
@@ -97,6 +98,8 @@ pub async fn sync_subscription_text(
             node
         })
         .collect();
+    // 批量同步后回填地理信息（best-effort：任一节点定位失败仅记日志，不阻塞落库）
+    enrich_nodes_geo(&mut new_nodes).await;
     let new_ids: HashSet<String> = new_nodes.iter().map(|n| n.id.clone()).collect();
 
     // 清理下线节点：库里有、这次解析没有的

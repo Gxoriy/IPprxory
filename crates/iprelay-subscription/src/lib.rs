@@ -8,6 +8,7 @@
 pub mod clash;
 pub mod export;
 pub mod fetch;
+pub mod geo;
 pub mod name;
 pub mod sync;
 pub mod uri;
@@ -181,6 +182,7 @@ impl ParsedNode {
             tls: matches!(placement, Placement::Direct | Placement::Unsupported) && self.tls,
             skip_cert_verify: matches!(placement, Placement::Direct | Placement::Unsupported)
                 && self.skip_cert_verify,
+            geo: None,
             health: Health::default(),
         }
     }

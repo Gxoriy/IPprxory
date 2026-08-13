@@ -147,6 +147,7 @@ fn synthetic_node(
         bridge_port: None,
         tls: false,
         skip_cert_verify: false,
+        geo: None,
         health: iprelay_core::types::Health::default(),
     }
 }
@@ -337,6 +338,7 @@ mod tests {
             bridge_port: None,
             tls: false,
             skip_cert_verify: false,
+            geo: None,
             health: iprelay_core::types::Health::default(),
         }
     }

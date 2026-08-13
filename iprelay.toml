@@ -1,0 +1,95 @@
+# iprelay 配置（环境变量 IPRELAY_* 可覆盖，优先级最高）
+# storage.database_url 留空 = 使用 SQLite（零依赖）；
+#   生产切 PostgreSQL 只需改成 postgres://user:pass@host:5432/iprelay
+# probe.mode: "full" = 按时全量 | "tiered" = 分级 + 被动（默认，省流量）
+
+[server]
+http_listen = "0.0.0.0:8080"
+socks5_listen = "0.0.0.0:1080"
+admin_listen = "0.0.0.0:8000"
+public_host = ""
+idle_timeout_secs = 300
+dial_timeout_ms = 10000
+max_connections = 0
+
+[pool]
+default_ttl_secs = 86400
+pre_expire_stop_alloc_secs = 300
+drain_grace_secs = 60
+snapshot_interval_ms = 2000
+lifecycle_tick_secs = 5
+default_proto = "http"
+dead_retention_secs = 3600
+
+[selector]
+strategy = "round"
+max_fails = 3
+fail_timeout_secs = 60
+max_retry_nodes = 3
+sticky_ttl_secs = 600
+allow_degraded_fallback = true
+
+[probe]
+enabled = true
+mode = "tiered"
+full_interval_secs = 60
+full_targets = ["https://www.google.com/generate_204"]
+l0_interval_secs = 60
+l1_interval_secs = 300
+l2_interval_secs = 1800
+l1_targets = [
+    "http://www.gstatic.com/generate_204",
+    "http://cp.cloudflare.com/generate_204",
+    "http://detectportal.firefox.com/success.txt",
+]
+l2_targets = [
+    "https://www.cloudflare.com/cdn-cgi/trace",
+    "https://api.ipify.org?format=text",
+]
+quorum = 2
+concurrency = 2000
+timeout_ms = 8000
+passive_enabled = true
+adaptive_success_threshold = 10
+dead_recheck_secs = 600
+probe_on_import = true
+
+[auth]
+require_proxy_auth = true
+admin_token = ""
+
+[compliance]
+domain_whitelist_enforce = false
+global_allowed_domains = []
+audit_enabled = true
+audit_retention_days = 180
+
+[storage]
+data_dir = "./data"
+database_url = ""
+flush_interval_secs = 10
+probe_retention_secs = 604800
+
+[log]
+level = "info"
+dir = "./logs"
+json = false
+stdout = true
+
+[security]
+master_key = "change-me-in-production"
+
+[subscription]
+enabled = true
+auto_refresh_secs = 21600
+user_agent = "clash-verge/v1.6.0"
+fetch_timeout_ms = 30000
+max_nodes_per_sub = 500
+
+[bridge]
+enabled = false
+binary_path = "sing-box"
+listen_base_port = 39000
+max_instances = 200
+config_dir = "{data_dir}/bridge"
+restart_backoff_ms = 3000

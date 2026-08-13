@@ -69,6 +69,7 @@ impl ParsedProxy {
             bridge_port: None,
             tls: false,
             skip_cert_verify: false,
+            geo: None,
             health: Health::default(),
         }
     }

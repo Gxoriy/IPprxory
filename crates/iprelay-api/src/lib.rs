@@ -21,6 +21,7 @@ use iprelay_dataplane::DataPlane;
 use iprelay_pool::{NodeFilter, Pool};
 use iprelay_probe::{ProbeRecord, Prober, SchedulerHandle};
 use iprelay_subscription::export::{build_entry_nodes, ExportFormat};
+use iprelay_subscription::geo::enrich_nodes_geo;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::sync::Arc;
@@ -73,6 +74,7 @@ pub fn router(state: AppState, web_dir: Option<&str>) -> Router {
         .route("/nodes/{id}/probes", get(node_probes))
         .route("/nodes/{id}/disable", post(disable_node))
         .route("/nodes/{id}/renew", post(renew_node))
+        .route("/nodes/{id}/test", post(test_node))
         .route("/nodes/batch", post(import_nodes))
         .route("/nodes/preview", post(preview_nodes))
         .route("/nodes/delete", post(delete_many))
@@ -255,6 +257,44 @@ async fn node_probes(
     Ok(Json(json!({ "ok": true, "items": rows })))
 }
 
+/// 单节点测试请求：可选自定义测试网址
+#[derive(Deserialize)]
+pub struct TestNodeReq {
+    /// 自定义测试网址（默认取配置 `probe.full_targets[0]`，再回退 `https://httpbin.org/ip`）
+    pub url: Option<String>,
+}
+
+/// 单击测试单个节点：用该节点的出站代理访问目标网址，返回可达性 / 延迟 / 出口 IP。
+async fn test_node(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+    Json(req): Json<TestNodeReq>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let node = s.pool.get(&id).ok_or_else(|| bad("节点不存在"))?;
+    let cfg = s.pool.config();
+    let url = match req.url {
+        Some(u) => normalize_url(&u).ok_or_else(|| bad("测试网址不合法"))?,
+        None => cfg
+            .probe
+            .full_targets
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "https://httpbin.org/ip".to_string()),
+    };
+    let record = s.prober.probe_url(&node, &url).await;
+    let o = &record.outcome;
+    Ok(Json(json!({
+        "ok": true,
+        "node_id": node.id,
+        "reachable": o.ok,
+        "latency_ms": o.latency_ms,
+        "http_status": o.http_status,
+        "exit_ip": o.exit_ip,
+        "error": o.error,
+        "target": record.target,
+    })))
+}
+
 #[derive(Deserialize)]
 pub struct ImportReq {
     /// 多行文本，每行一个代理。支持空格 / 冒号 / 逗号 / Tab / URL 式
@@ -327,13 +367,15 @@ async fn import_nodes(
 ) -> ApiResult<Json<serde_json::Value>> {
     check_token(&s, &headers)?;
     let cfg = s.pool.config();
-    let (nodes, report) = parse_nodes(&cfg, &req);
+    let (mut nodes, report) = parse_nodes(&cfg, &req);
     if nodes.is_empty() {
         return Ok(Json(json!({
             "ok": true, "inserted": 0, "updated": 0,
             "failed": report.failed, "report": report,
         })));
     }
+    // 批量导入后回填地理信息（best-effort：定位失败不影响入库）
+    enrich_nodes_geo(&mut nodes).await;
     let ids: Vec<String> = nodes.iter().map(|n| n.id.clone()).collect();
     let res = s.pool.import(nodes).await?;
 
@@ -445,8 +487,9 @@ pub struct SubUpsert {
     #[serde(default)]
     pub user_agent: String,
     pub interval_secs: Option<i64>,
+    /// 缺省视为 true（导入即启用并参与定时刷新，对齐 Clash 行为）
     #[serde(default)]
-    pub enabled: bool,
+    pub enabled: Option<bool>,
     #[serde(default)]
     pub tags: Vec<String>,
 }
@@ -549,8 +592,8 @@ async fn create_sub(
         url: req.url.trim().to_string(),
         format,
         user_agent: req.user_agent.clone(),
-        interval_secs: req.interval_secs.unwrap_or(0),
-        enabled: req.enabled,
+        interval_secs: req.interval_secs.unwrap_or(3600),
+        enabled: req.enabled.unwrap_or(true),
         token_mask: mask_token_in_url(&req.url),
         last_sync_at: None,
         last_status: "never".into(),
@@ -565,6 +608,39 @@ async fn create_sub(
         .upsert_subscription(&sub)
         .await
         .map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    // 导入即同步（P0 修复）：落库后立即后台拉取一次，使节点立即入库，
+    // 无需用户手动点「同步」。失败只记日志，不阻塞创建响应。
+    let sync_pool = s.pool.clone();
+    let sync_sub = sub.clone();
+    let sync_ttl = s.pool.config().pool.default_ttl_secs;
+    tokio::spawn(async move {
+        let report = iprelay_subscription::sync_subscription(
+            sync_pool.store(),
+            &sync_sub,
+            sync_ttl,
+            SYNC_TIMEOUT_MS,
+        )
+        .await;
+        match report.status.as_str() {
+            "error" => tracing::warn!(
+                id = %sync_sub.id,
+                error = report.error.as_deref().unwrap_or(""),
+                "订阅创建后自动同步失败"
+            ),
+            _ => {
+                tracing::info!(
+                    id = %sync_sub.id,
+                    inserted = report.inserted,
+                    updated = report.updated,
+                    removed = report.removed,
+                    "订阅创建后自动同步完成"
+                );
+                sync_pool.reload_from_store().await;
+            }
+        }
+    });
+
     Ok(Json(json!({ "ok": true, "subscription": sub_to_value(&sub) })))
 }
 
@@ -596,7 +672,9 @@ async fn update_sub(
         sub.interval_secs = req.interval_secs.unwrap();
     }
     sub.user_agent = req.user_agent.clone();
-    sub.enabled = req.enabled;
+    if req.enabled.is_some() {
+        sub.enabled = req.enabled.unwrap();
+    }
     sub.tags = req.tags.clone();
     sub.updated_at = now_secs();
     s.pool
@@ -1624,6 +1702,7 @@ mod tests {
             bridge_port: None,
             tls: false,
             skip_cert_verify: false,
+            geo: None,
             health: Default::default(),
         };
         let v = view(&n);

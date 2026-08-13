@@ -251,6 +251,11 @@ ALTER TABLE export_tokens ADD COLUMN mode TEXT NOT NULL DEFAULT 'entry';
 ALTER TABLE export_tokens ADD COLUMN sub_id TEXT;
 ALTER TABLE export_tokens ADD COLUMN format TEXT NOT NULL DEFAULT 'clash'"#,
     ),
+    // --- 地理定位信息（Melissa IP 定位回填）---
+        (
+        "0019_nodes_geo",
+        "ALTER TABLE nodes ADD COLUMN geo TEXT",
+    ),
 ];
 
 // ---------------------------------------------------------------------------
@@ -371,8 +376,8 @@ impl Store {
             r#"INSERT INTO nodes
 (id, host, port, username, password_enc, proto, country, vendor, tags, weight,
  state, created_at, updated_at, expire_at, draining_since, disabled, health,
- raw_config, subscription_id, bridge_port, tls, skip_cert_verify)
-VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+ raw_config, subscription_id, bridge_port, tls, skip_cert_verify, geo)
+VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 ON CONFLICT (id) DO UPDATE SET
  host = excluded.host,
  port = excluded.port,
@@ -390,7 +395,8 @@ ON CONFLICT (id) DO UPDATE SET
  subscription_id = excluded.subscription_id,
  bridge_port = excluded.bridge_port,
  tls = excluded.tls,
- skip_cert_verify = excluded.skip_cert_verify"#,
+ skip_cert_verify = excluded.skip_cert_verify,
+ geo = COALESCE(excluded.geo, nodes.geo)"#,
         );
 
         let mut tx = self.pool.begin().await?;
@@ -426,6 +432,7 @@ ON CONFLICT (id) DO UPDATE SET
                 .bind(n.bridge_port.map(|p| p as i64))
                 .bind(n.tls as i64)
                 .bind(n.skip_cert_verify as i64)
+                .bind(n.geo.as_ref().map(|g| serde_json::to_string(g).unwrap_or_default()))
                 .execute(&mut *tx)
                 .await;
 
@@ -557,6 +564,10 @@ ON CONFLICT (id) DO UPDATE SET
             .map(|v| v as u16);
         let tls = r.try_get::<i64, _>("tls").unwrap_or(0) != 0;
         let skip_cert_verify = r.try_get::<i64, _>("skip_cert_verify").unwrap_or(0) != 0;
+        let geo: Option<serde_json::Value> = r
+            .try_get::<Option<String>, _>("geo")
+            .unwrap_or(None)
+            .and_then(|s| serde_json::from_str(&s).ok());
         Ok(Node {
             id: r.get::<String, _>("id"),
             host: r.get::<String, _>("host"),
@@ -581,6 +592,7 @@ ON CONFLICT (id) DO UPDATE SET
             bridge_port,
             tls,
             skip_cert_verify,
+            geo,
         })
     }
 
@@ -1082,6 +1094,7 @@ mod tests {
             bridge_port: None,
             tls: false,
             skip_cert_verify: false,
+            geo: None,
             health: Health::default(),
         }
     }

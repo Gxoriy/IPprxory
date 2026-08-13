@@ -77,3 +77,26 @@
 2026-08-11T07:21:49.041612Z  INFO iprelay_pool: 从存储载入节点 count=1000
 2026-08-11T07:21:49.044778Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
 2026-08-11T07:22:38.908702Z  INFO iprelay_probe::scheduler: 手动触发探测 count=1000
+2026-08-11T08:50:44.985887Z  INFO iprelay_pool::lifecycle: 生命周期检查 rep=TickReport { entered_draining: 0, force_closed: 0, force_closed_conns: 0, removed: 0, gc_dead: 1 }
+2026-08-11T09:25:58.956526Z  INFO iprelay: iprelay 启动中 version="0.1.0" mode=All
+2026-08-11T09:25:58.957249Z  INFO iprelay_store: 连接数据库 url=sqlite:./data/iprelay.db?mode=rwc dialect=Sqlite
+2026-08-11T09:25:59.557055Z  INFO iprelay_pool: 从存储载入节点 count=999
+2026-08-11T09:25:59.557651Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T09:25:59.557779Z  INFO iprelay: 节点池已就绪 nodes=999
+2026-08-11T09:25:59.558149Z  INFO iprelay_dataplane: 载入南向凭据 count=1
+2026-08-11T09:25:59.558337Z  INFO iprelay: 探测调度器已启动 mode=Tiered
+2026-08-11T09:25:59.559771Z  INFO iprelay_dataplane: 南向 SOCKS5 代理已监听 addr=0.0.0.0:1080
+2026-08-11T09:25:59.560238Z  INFO iprelay_api: 已托管 Web UI 静态资源 dir="./web"
+2026-08-11T09:25:59.559791Z ERROR iprelay: HTTP 监听退出 error=以一种访问权限不允许的方式做了一个访问套接字的尝试。 (os error 10013) addr=0.0.0.0:8080
+2026-08-11T09:25:59.560321Z  INFO iprelay: 管理 API / Web UI 已监听 addr=0.0.0.0:8000
+2026-08-11T09:26:00.188445Z  INFO iprelay_pool::lifecycle: 生命周期检查 rep=TickReport { entered_draining: 0, force_closed: 0, force_closed_conns: 0, removed: 0, gc_dead: 999 }
+2026-08-11T09:26:27.986358Z  INFO iprelay_api: 订阅创建后自动同步完成 id=sub-369c5fa4-7ce4-49d5-93cc-1a7b0f2cd74d inserted=43 updated=0 removed=0
+2026-08-11T09:26:27.988715Z  INFO iprelay_pool: 从存储载入节点 count=43
+2026-08-11T09:26:27.988940Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T09:28:05.327100Z  INFO iprelay_pool: 从存储载入节点 count=43
+2026-08-11T09:28:05.327444Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T10:26:59.571893Z  INFO iprelay_api: 订阅定时刷新：开始同步 id=sub-369c5fa4-7ce4-49d5-93cc-1a7b0f2cd74d name=yuyun-svip
+2026-08-11T10:27:01.558148Z  INFO iprelay_api: 订阅定时刷新：完成 id=sub-369c5fa4-7ce4-49d5-93cc-1a7b0f2cd74d inserted=1 updated=42 removed=0
+2026-08-11T10:27:01.568139Z  INFO iprelay_pool: 从存储载入节点 count=44
+2026-08-11T10:27:01.568581Z  INFO iprelay_pool: 恢复探测模式 mode=tiered
+2026-08-11T10:28:09.613829Z  INFO iprelay_pool::lifecycle: 生命周期检查 rep=TickReport { entered_draining: 0, force_closed: 0, force_closed_conns: 0, removed: 0, gc_dead: 1 }

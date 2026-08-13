@@ -196,11 +196,12 @@ fn mknode(id_host: &str, port: u16, proto: UpstreamProto, user: Option<&str>, pa
         disabled: false,
         raw_config: None,
         subscription_id: None,
-        bridge_port: None,
-        tls: false,
-        skip_cert_verify: false,
-        health: Default::default(),
-    }
+            bridge_port: None,
+            tls: false,
+            skip_cert_verify: false,
+            geo: None,
+            health: Default::default(),
+        }
 }
 
 async fn setup() -> Fixture {

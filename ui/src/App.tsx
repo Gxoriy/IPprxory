@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, getToken, setToken, ApiError, NodeView, ProbeItem, Overview } from './api'
+import { api, getToken, setToken, ApiError, NodeView, ProbeItem, Overview, SubscriptionView } from './api'
 
 // ===========================================================================
 // 通用 UI 原语
@@ -89,6 +89,34 @@ function stateBadge(state: string, disabled?: boolean): { text: string; cls: str
   }
 }
 
+// 订阅同步状态识别色（状态识别色增强：连续语义 + 图例见订阅页）
+function subStatusBadge(status: string): { text: string; cls: string } {
+  switch (status) {
+    case 'ok':
+      return { text: '已同步', cls: 'bg-emerald-100 text-emerald-700' }
+    case 'never':
+      return { text: '未同步', cls: 'bg-slate-200 text-slate-600' }
+    case 'syncing':
+      return { text: '同步中', cls: 'bg-sky-100 text-sky-700' }
+    case 'degraded':
+      return { text: '部分失败', cls: 'bg-amber-100 text-amber-700' }
+    case 'error':
+      return { text: '失败', cls: 'bg-rose-100 text-rose-700' }
+    default:
+      return { text: status, cls: 'bg-slate-100 text-slate-600' }
+  }
+}
+
+// 节点延迟连续色阶：返回 Tailwind 文字色类（<100ms 绿 … ≥800ms/超时 红）
+function latencyColor(ms?: number | null): string {
+  if (ms == null) return 'text-slate-400'
+  if (ms < 100) return 'text-emerald-600'
+  if (ms < 250) return 'text-lime-600'
+  if (ms < 500) return 'text-amber-600'
+  if (ms < 800) return 'text-orange-600'
+  return 'text-rose-600'
+}
+
 function useApi<T>(fn: () => Promise<T>, deps: any[] = []) {
   const [data, setData] = useState<T | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -112,12 +140,13 @@ function useApi<T>(fn: () => Promise<T>, deps: any[] = []) {
 // 主应用
 // ===========================================================================
 
-type View = 'dashboard' | 'nodes' | 'import' | 'credentials' | 'probe'
+type View = 'dashboard' | 'nodes' | 'import' | 'credentials' | 'probe' | 'subscriptions'
 
 const NAV: { key: View; label: string; icon: string }[] = [
   { key: 'dashboard', label: '概览', icon: '▦' },
   { key: 'nodes', label: '节点池', icon: '☰' },
   { key: 'import', label: '批量导入', icon: '↧' },
+  { key: 'subscriptions', label: '机场订阅', icon: '☁' },
   { key: 'credentials', label: '南向凭据', icon: '🔑' },
   { key: 'probe', label: '探测', icon: '◎' },
 ]
@@ -168,6 +197,7 @@ export default function App() {
         {view === 'dashboard' && <Dashboard onNotify={notify} go={setView} />}
         {view === 'nodes' && <Nodes onNotify={notify} />}
         {view === 'import' && <Import onNotify={notify} />}
+        {view === 'subscriptions' && <Subscriptions onNotify={notify} />}
         {view === 'credentials' && <Credentials onNotify={notify} />}
         {view === 'probe' && <Probe onNotify={notify} />}
       </main>
@@ -342,6 +372,38 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
   const [err, setErr] = useState<string | null>(null)
   const [detail, setDetail] = useState<NodeView | null>(null)
   const [probes, setProbes] = useState<any[]>([])
+  const [testingId, setTestingId] = useState<string | null>(null)
+  const [testResult, setTestResult] = useState<{
+    id: string
+    reachable: boolean
+    latency_ms?: number | null
+    exit_ip?: string | null
+    error?: string | null
+  } | null>(null)
+
+  const testNode = (n: NodeView) => {
+    setTestingId(n.id)
+    setTestResult(null)
+    api
+      .testNode(n.id)
+      .then((r) => {
+        setTestResult({
+          id: n.id,
+          reachable: r.reachable,
+          latency_ms: r.latency_ms,
+          exit_ip: r.exit_ip,
+          error: r.error,
+        })
+        onNotify(
+          r.reachable ? 'ok' : 'err',
+          `${n.host}:${n.port} 测试${r.reachable ? '可达' : '不可达'}` +
+            (r.latency_ms != null ? ` · ${r.latency_ms}ms` : '') +
+            (r.exit_ip ? ` · 出口 ${r.exit_ip}` : ''),
+        )
+      })
+      .catch((e) => onNotify('err', '测试失败：' + (e as Error).message))
+      .finally(() => setTestingId(null))
+  }
 
   const load = () => {
     setLoading(true)
@@ -433,11 +495,16 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
                     <span className={`px-2 py-0.5 rounded-full text-xs ${b.cls}`}>{b.text}</span>
                   </td>
                   <td className="px-3 py-2">{n.health?.score?.toFixed?.(1) ?? '-'}</td>
-                  <td className="px-3 py-2">{n.health?.latency_ms != null ? n.health.latency_ms + 'ms' : '-'}</td>
+                  <td className={`px-3 py-2 ${latencyColor(n.health?.latency_ms)}`}>
+                    {n.health?.latency_ms != null ? n.health.latency_ms + 'ms' : '-'}
+                  </td>
                   <td className="px-3 py-2 text-xs text-slate-500">
                     {n.expire_at ? new Date(n.expire_at * 1000).toLocaleString() : '-'}
                   </td>
                   <td className="px-3 py-2 text-right space-x-1" onClick={(e) => e.stopPropagation()}>
+                    <Button variant="ghost" disabled={testingId === n.id} onClick={() => testNode(n)}>
+                      {testingId === n.id ? '测试中…' : '测试'}
+                    </Button>
                     <Button variant="ghost" onClick={() => act(n.disabled ? '启用' : '禁用', () => api.disableNode(n.id, !n.disabled))}>
                       {n.disabled ? '启用' : '禁用'}
                     </Button>
@@ -478,6 +545,19 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
 
       {detail && (
         <Modal title={`节点详情 · ${detail.host}:${detail.port}`} onClose={() => setDetail(null)}>
+          <div className="flex items-center gap-3 mb-3">
+            <Button variant="soft" disabled={testingId === detail.id} onClick={() => testNode(detail)}>
+              {testingId === detail.id ? '测试中…' : '单击测试'}
+            </Button>
+            {testResult && testResult.id === detail.id && (
+              <span className={`text-sm ${testResult.reachable ? 'text-emerald-600' : 'text-rose-600'}`}>
+                {testResult.reachable ? '✓ 可达' : '✗ 不可达'}
+                {testResult.latency_ms != null && ` · ${testResult.latency_ms}ms`}
+                {testResult.exit_ip && ` · 出口 ${testResult.exit_ip}`}
+                {!testResult.reachable && testResult.error && ` · ${testResult.error}`}
+              </span>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <Row k="ID" v={<span className="font-mono text-xs">{detail.id}</span>} />
             <Row k="协议" v={detail.proto} />
@@ -490,6 +570,24 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
             <Row k="连续失败" v={String(detail.health?.consecutive_fail ?? 0)} />
             <Row k="过期时间" v={detail.expire_at ? new Date(detail.expire_at * 1000).toLocaleString() : '-'} />
           </div>
+          {detail.geo && (
+            <div className="mt-4">
+              <div className="font-semibold text-slate-600 mb-2">地理定位（Melissa IP 定位）</div>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <Row k="IP" v={detail.geo.ip || '-'} />
+                <Row k="国家" v={detail.geo.country || '-'} />
+                <Row k="省" v={detail.geo.province || '-'} />
+                <Row k="市" v={detail.geo.city || '-'} />
+                <Row k="邮编" v={detail.geo.postal || '-'} />
+                <Row k="互联网服务提供商" v={detail.geo.isp || '-'} />
+                <Row k="经纬度" v={detail.geo.lat != null ? `${detail.geo.lat}, ${detail.geo.lon}` : '-'} />
+                <Row k="时区" v={detail.geo.utc_offset || '-'} />
+                <Row k="连接速度" v={detail.geo.conn_speed || '-'} />
+                <Row k="连接类型" v={detail.geo.conn_type || '-'} />
+                <Row k="域名" v={detail.geo.domain || '-'} />
+              </div>
+            </div>
+          )}
           <div className="mt-4">
             <div className="font-semibold text-slate-600 mb-2">最近探测记录</div>
             {probes.length === 0 && <div className="text-slate-400 text-sm">暂无记录</div>}
@@ -788,6 +886,284 @@ function Credentials({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => v
           </table>
         </div>
       </Card>
+    </div>
+  )
+}
+
+// ===========================================================================
+// 机场订阅（P0.5 补全模块）
+// ===========================================================================
+
+function Subscriptions({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void }) {
+  const [items, setItems] = useState<SubscriptionView[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [syncingId, setSyncingId] = useState<string | null>(null)
+  const [form, setForm] = useState({
+    name: '',
+    url: '',
+    format: 'auto',
+    interval_secs: 3600,
+    enabled: true,
+    tags: '',
+  })
+  const [selected, setSelected] = useState<SubscriptionView | null>(null)
+  const [subNodes, setSubNodes] = useState<any[]>([])
+
+  const load = () => {
+    setLoading(true)
+    api
+      .listSubs()
+      .then((r) => setItems(r.items || []))
+      .catch((e) => onNotify('err', '加载订阅失败：' + (e as Error).message))
+      .finally(() => setLoading(false))
+  }
+  useEffect(load, [])
+
+  const submit = () => {
+    if (!form.url.trim()) return onNotify('err', '请填写订阅链接')
+    api
+      .createSub({
+        name: form.name.trim() || form.url.trim(),
+        url: form.url.trim(),
+        format: form.format,
+        interval_secs: Number(form.interval_secs) || 0,
+        enabled: form.enabled,
+        tags: form.tags.split(',').map((s) => s.trim()).filter(Boolean),
+      })
+      .then(() => {
+        onNotify('ok', '订阅已创建，正在后台自动同步')
+        setShowForm(false)
+        setForm({ name: '', url: '', format: 'auto', interval_secs: 3600, enabled: true, tags: '' })
+        load()
+      })
+      .catch((e) => onNotify('err', '创建失败：' + (e as Error).message))
+  }
+
+  const doSync = (sub: SubscriptionView) => {
+    setSyncingId(sub.id)
+    api
+      .syncSub(sub.id)
+      .then((r) => {
+        onNotify('ok', `同步完成：新增 ${r.report?.inserted ?? '-'}，更新 ${r.report?.updated ?? '-'}，失败 ${r.report?.failed ?? '-'}`)
+        load()
+      })
+      .catch((e) => onNotify('err', '同步失败：' + (e as Error).message))
+      .finally(() => setSyncingId(null))
+  }
+
+  const openNodes = (sub: SubscriptionView) => {
+    setSelected(sub)
+    setSubNodes([])
+    api
+      .subNodes(sub.id)
+      .then((r) => setSubNodes(r.items || []))
+      .catch(() => setSubNodes([]))
+  }
+
+  const remove = (sub: SubscriptionView) => {
+    if (!confirm(`确认删除订阅「${sub.name}」？该订阅下节点也会一并移除。`)) return
+    api
+      .deleteSub(sub.id)
+      .then(() => {
+        onNotify('ok', '已删除')
+        load()
+      })
+      .catch((e) => onNotify('err', '删除失败：' + (e as Error).message))
+  }
+
+  return (
+    <div className="p-6 space-y-4 max-w-5xl">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold text-slate-800">机场订阅</h1>
+        <Button onClick={() => setShowForm((v) => !v)}>{showForm ? '收起' : '新增订阅'}</Button>
+      </div>
+
+      {showForm && (
+        <Card title="新增订阅（创建即后台自动同步）">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <Field label="订阅名称">
+              <input
+                className="w-full border rounded px-2 py-1 text-sm"
+                placeholder="yuyun-svip"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </Field>
+            <Field label="订阅链接 *">
+              <input
+                className="w-full border rounded px-2 py-1 text-sm font-mono"
+                placeholder="https://...?token=..."
+                value={form.url}
+                onChange={(e) => setForm({ ...form, url: e.target.value })}
+              />
+            </Field>
+            <Field label="格式">
+              <select
+                className="w-full border rounded px-2 py-1 text-sm"
+                value={form.format}
+                onChange={(e) => setForm({ ...form, format: e.target.value })}
+              >
+                <option value="auto">自动探测</option>
+                <option value="clash">Clash</option>
+                <option value="v2ray">V2Ray</option>
+                <option value="ss">Shadowsocks</option>
+                <option value="trojan">Trojan</option>
+              </select>
+            </Field>
+            <Field label="刷新周期(秒, 0=不自动)">
+              <input
+                type="number"
+                className="w-full border rounded px-2 py-1 text-sm"
+                value={form.interval_secs}
+                onChange={(e) => setForm({ ...form, interval_secs: Number(e.target.value) })}
+              />
+            </Field>
+            <Field label="标签(逗号)">
+              <input
+                className="w-full border rounded px-2 py-1 text-sm"
+                value={form.tags}
+                onChange={(e) => setForm({ ...form, tags: e.target.value })}
+              />
+            </Field>
+            <label className="flex items-end gap-2 pb-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.enabled}
+                onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
+              />
+              启用（参与定时刷新）
+            </label>
+          </div>
+          <div className="mt-3">
+            <Button onClick={submit}>创建并同步</Button>
+          </div>
+        </Card>
+      )}
+
+      {loading && <div className="text-slate-400 text-sm">加载中…</div>}
+
+      <Card title={`订阅列表（${items.length}）`}>
+        <div className="overflow-auto">
+          <table className="w-full text-sm">
+            <thead className="text-slate-500">
+              <tr>
+                <th className="text-left px-2 py-1">名称</th>
+                <th className="text-left px-2 py-1">链接</th>
+                <th className="text-left px-2 py-1">状态</th>
+                <th className="text-left px-2 py-1">节点数</th>
+                <th className="text-left px-2 py-1">刷新周期</th>
+                <th className="text-left px-2 py-1">上次同步</th>
+                <th className="text-right px-2 py-1">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((sub) => {
+                const b = subStatusBadge(sub.last_status)
+                return (
+                  <tr key={sub.id} className="border-t border-slate-100 hover:bg-slate-50">
+                    <td className="px-2 py-1 font-medium">{sub.name}</td>
+                    <td className="px-2 py-1 font-mono text-xs text-slate-500 max-w-[220px] truncate" title={sub.url}>
+                      {sub.url_masked || sub.url}
+                    </td>
+                    <td className="px-2 py-1">
+                      <span className={`px-2 py-0.5 rounded-full text-xs ${b.cls}`}>{b.text}</span>
+                      {sub.last_error && (
+                        <div className="text-rose-500 text-xs mt-0.5 max-w-[200px] truncate" title={sub.last_error}>
+                          {sub.last_error}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-2 py-1">
+                      <button className="text-brand-600 hover:underline" onClick={() => openNodes(sub)}>
+                        {sub.node_count}
+                      </button>
+                    </td>
+                    <td className="px-2 py-1 text-xs">{sub.enabled ? `${sub.interval_secs}s` : '禁用'}</td>
+                    <td className="px-2 py-1 text-xs text-slate-500">
+                      {sub.last_sync_at ? new Date(sub.last_sync_at * 1000).toLocaleString() : '-'}
+                    </td>
+                    <td className="px-2 py-1 text-right space-x-1 whitespace-nowrap">
+                      <Button variant="soft" disabled={syncingId === sub.id} onClick={() => doSync(sub)}>
+                        {syncingId === sub.id ? '同步中…' : '同步'}
+                      </Button>
+                      <Button variant="ghost" onClick={() => openNodes(sub)}>
+                        节点
+                      </Button>
+                      <Button variant="danger" onClick={() => remove(sub)}>
+                        删
+                      </Button>
+                    </td>
+                  </tr>
+                )
+              })}
+              {items.length === 0 && !loading && (
+                <tr>
+                  <td colSpan={7} className="px-2 py-6 text-center text-slate-400">
+                    暂无订阅，点「新增订阅」导入你的机场链接
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* 状态识别色图例 */}
+      <div className="flex flex-wrap gap-3 text-xs text-slate-500">
+        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">已同步</span>
+        <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">同步中</span>
+        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">部分失败</span>
+        <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">失败</span>
+        <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">未同步</span>
+      </div>
+
+      {selected && (
+        <Modal title={`订阅节点 · ${selected.name}（${subNodes.length}）`} onClose={() => setSelected(null)}>
+          <div className="text-xs text-slate-500 mb-2">
+            同步状态：
+            <span className={`px-2 py-0.5 rounded-full ${subStatusBadge(selected.last_status).cls}`}>
+              {subStatusBadge(selected.last_status).text}
+            </span>
+          </div>
+          <div className="overflow-auto max-h-80 border rounded-lg">
+            <table className="w-full text-xs">
+              <thead className="bg-slate-50 text-slate-500 sticky top-0">
+                <tr>
+                  <th className="text-left px-2 py-1">出口</th>
+                  <th className="text-left px-2 py-1">协议</th>
+                  <th className="text-left px-2 py-1">状态</th>
+                  <th className="text-left px-2 py-1">延迟</th>
+                </tr>
+              </thead>
+              <tbody>
+                {subNodes.map((n, i) => {
+                  const b = stateBadge(n.state, n.disabled)
+                  return (
+                    <tr key={i} className="border-t border-slate-100">
+                      <td className="px-2 py-1 font-mono">{n.host}:{n.port}</td>
+                      <td className="px-2 py-1">{n.proto}</td>
+                      <td className="px-2 py-1">
+                        <span className={`px-2 py-0.5 rounded-full ${b.cls}`}>{b.text}</span>
+                      </td>
+                      <td className={`px-2 py-1 ${latencyColor(n.health?.latency_ms)}`}>
+                        {n.health?.latency_ms != null ? n.health.latency_ms + 'ms' : '-'}
+                      </td>
+                    </tr>
+                  )
+                })}
+                {subNodes.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-2 py-6 text-center text-slate-400">
+                      该订阅暂无节点（尝试「同步」）
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

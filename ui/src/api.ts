@@ -43,6 +43,11 @@ export const api = {
   },
   nodeDetail: (id: string) => request('/nodes/' + encodeURIComponent(id)),
   nodeProbes: (id: string) => request('/nodes/' + encodeURIComponent(id) + '/probes'),
+  testNode: (id: string, url?: string) =>
+    request('/nodes/' + encodeURIComponent(id) + '/test', {
+      method: 'POST',
+      body: JSON.stringify({ url: url || undefined }),
+    }),
   disableNode: (id: string, disabled: boolean) =>
     request('/nodes/' + encodeURIComponent(id) + '/disable', {
       method: 'POST',
@@ -70,6 +75,23 @@ export const api = {
     request('/credentials', { method: 'POST', body: JSON.stringify(body) }),
   deleteCred: (id: string) =>
     request('/credentials/' + encodeURIComponent(id), { method: 'DELETE' }),
+
+  // 机场订阅（P0.5）
+  listSubs: () => request('/subscriptions'),
+  createSub: (body: any) =>
+    request('/subscriptions', { method: 'POST', body: JSON.stringify(body) }),
+  updateSub: (id: string, body: any) =>
+    request('/subscriptions/' + encodeURIComponent(id), {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  deleteSub: (id: string) =>
+    request('/subscriptions/' + encodeURIComponent(id), { method: 'DELETE' }),
+  syncSub: (id: string) =>
+    request('/subscriptions/' + encodeURIComponent(id) + '/sync', { method: 'POST' }),
+  syncAllSubs: () => request('/subscriptions/sync-all', { method: 'POST' }),
+  subNodes: (id: string) =>
+    request('/subscriptions/' + encodeURIComponent(id) + '/nodes'),
 
   // 配置 / 探测策略
   getConfig: () => request('/config'),
@@ -109,6 +131,40 @@ export interface NodeView {
   disabled: boolean
   health: { score: number; last_ok: boolean; consecutive_fail: number; last_seen: number; latency_ms?: number | null }
   proxy_url: string
+  // 地理定位（Melissa IP 定位回填；批量导入/订阅同步时写入）
+  geo?: {
+    ip?: string | null
+    city?: string | null
+    province?: string | null
+    postal?: string | null
+    country?: string | null
+    isp?: string | null
+    lat?: number | null
+    lon?: number | null
+    domain?: string | null
+    conn_speed?: string | null
+    conn_type?: string | null
+    utc_offset?: string | null
+  } | null
+}
+
+export interface SubscriptionView {
+  id: string
+  name: string
+  url: string
+  url_masked?: string
+  format: string
+  user_agent?: string
+  interval_secs: number
+  enabled: boolean
+  token_mask?: string | null
+  last_sync_at?: number | null
+  last_status: string // never | ok | error | syncing | degraded
+  last_error?: string | null
+  node_count: number
+  tags: string[]
+  created_at: number
+  updated_at: number
 }
 
 export interface ProbeItem {

@@ -22,3 +22,5 @@ tokio = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true }
+# 仅测试用：验证 URI 解析产物能被桥接翻译器直接消费（字段名对齐）
+iprelay-bridge = { workspace = true }

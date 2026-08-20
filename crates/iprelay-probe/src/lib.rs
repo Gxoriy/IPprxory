@@ -57,6 +57,18 @@ impl Prober {
     }
 
     fn upstream(n: &Node) -> Upstream {
+        // 桥接节点（vless/hysteria2/trojan/ss）走本地 sing-box SOCKS5，不走原始协议服务器
+        if let Some(bp) = n.bridge_port {
+            return Upstream {
+                host: "127.0.0.1".into(),
+                port: bp,
+                username: None,
+                password: None,
+                proto: UpstreamProto::Socks5,
+                tls: false,
+                skip_cert_verify: false,
+            };
+        }
         Upstream {
             host: n.host.clone(),
             port: n.port,
@@ -115,6 +127,12 @@ impl Prober {
         level: ProbeLevel,
         want_body: bool,
     ) -> ProbeRecord {
+        // 桥接节点（vless/hysteria2/trojan via sing-box SOCKS5）走裸隧道：
+        // 自研 SOCKS5 握手 ATYP=0x03 域名透传，DNS 由 sing-box 远程解析，
+        // 绕开 reqwest socks5h 的本地 DNS 污染（Clash TUN fake-ip）。
+        if node.bridge_port.is_some() {
+            return self.probe_http_raw(node, url, level, want_body).await;
+        }
         let client = match build_client(node, self.timeout) {
             Ok(c) => c,
             Err(e) => return rec(node, level, url, Err(e), None, None, None),
@@ -207,6 +225,9 @@ impl Prober {
     }
 
     /// **L3 按需 URL 探测**（验收标准第一条）：对单个节点访问用户指定 URL。
+    ///
+    /// 桥接节点自动走 `probe_http_raw`（裸 SOCKS5 隧道 + 远程 DNS），
+    /// 非桥接节点走 reqwest。路由逻辑在 `probe_http_inner`。
     pub async fn probe_url(&self, node: &Node, url: &str) -> ProbeRecord {
         let _p = self.sem.acquire().await;
         let mut r = self.probe_http_inner(node, url, ProbeLevel::L3, true).await;
@@ -215,6 +236,40 @@ impl Prober {
             r.outcome.exit_ip = None;
         }
         r
+    }
+
+    /// 裸 HTTP 探测：通过 `outbound::http_get` 经 SOCKS5 隧道发送 HTTP(S) 请求。
+    /// DNS 由 SOCKS5 上游（sing-box）远程解析，不经过本地系统 DNS。
+    async fn probe_http_raw(
+        &self,
+        node: &Node,
+        url: &str,
+        level: ProbeLevel,
+        want_body: bool,
+    ) -> ProbeRecord {
+        let up = Self::upstream(node);
+        let start = Instant::now();
+        match outbound::http_get(&up, url, self.timeout, UA).await {
+            Ok((status, body)) => {
+                let ms = start.elapsed().as_millis() as u64;
+                let ok = (200..400).contains(&status);
+                let exit_ip = if want_body { extract_exit_ip(&body) } else { None };
+                if ok {
+                    rec(node, level, url, Ok(()), Some(ms), Some(status), exit_ip)
+                } else {
+                    rec(
+                        node,
+                        level,
+                        url,
+                        Err(format!("HTTP {status}")),
+                        Some(ms),
+                        Some(status),
+                        exit_ip,
+                    )
+                }
+            }
+            Err(e) => rec(node, level, url, Err(e.to_string()), None, None, None),
+        }
     }
 
     /// 批量按需探测：对一批节点并发访问同一个 URL，返回逐节点结果。

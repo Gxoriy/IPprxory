@@ -279,7 +279,7 @@ async fn test_node(
             .full_targets
             .first()
             .cloned()
-            .unwrap_or_else(|| "https://httpbin.org/ip".to_string()),
+            .unwrap_or_else(|| "http://1.1.1.1/cdn-cgi/trace".to_string()),
     };
     let record = s.prober.probe_url(&node, &url).await;
     let o = &record.outcome;
@@ -1709,5 +1709,93 @@ mod tests {
         let pw = v.get("password").unwrap().as_str().unwrap();
         assert_ne!(pw, "supersecret", "密码不得明文返回");
         assert!(v.get("proxy_url").unwrap().as_str().unwrap().contains("***"));
+    }
+
+    // -----------------------------------------------------------------------
+    // 订阅 CRUD（P0.5）纯逻辑测试：URL 掩码 / 序列化脱敏 / 默认值契约
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn mask_sub_url_masks_long_token_and_keeps_rest() {
+        let url = "https://yuyun.mhlnf.cn/yuyunsvip?token=abcdefghijklmnop&foo=1";
+        let masked = mask_sub_url(url);
+        assert!(masked.contains("token=abcdef…mnop"), "应只掩码 token 中段，实际: {masked}");
+        assert!(masked.contains("foo=1"), "其余查询参数应原样保留，实际: {masked}");
+        assert!(!masked.contains("abcdefghijklmnop"), "完整 token 不得回显");
+    }
+
+    #[test]
+    fn mask_sub_url_no_token_unchanged() {
+        assert_eq!(
+            mask_sub_url("https://yuyun.mhlnf.cn/yuyunsvip?utm=xx"),
+            "https://yuyun.mhlnf.cn/yuyunsvip?utm=xx"
+        );
+    }
+
+    #[test]
+    fn mask_sub_url_short_token_unchanged() {
+        // 短 token（<10 字符）不掩码，避免误伤其它同名参数
+        assert_eq!(
+            mask_sub_url("https://x.com/y?token=abc"),
+            "https://x.com/y?token=abc"
+        );
+    }
+
+    #[test]
+    fn mask_token_in_url_extracts_query_token() {
+        let url = "https://yuyun.mhlnf.cn/yuyunsvip?token=abcdefghijklmnop&other=1";
+        let masked = mask_token_in_url(url);
+        assert_eq!(masked.as_deref(), Some("abcdef…mnop"));
+    }
+
+    #[test]
+    fn mask_token_in_url_none_without_query() {
+        assert_eq!(mask_token_in_url("https://yuyun.mhlnf.cn/yuyunsvip"), None);
+        assert_eq!(mask_token_in_url("https://x.com/y?foo=bar"), None);
+    }
+
+    #[test]
+    fn sub_to_value_adds_masked_url_and_keeps_raw() {
+        let sub = iprelay_core::types::Subscription {
+            id: "sub-1".into(),
+            name: "yuyun".into(),
+            url: "https://yuyun.mhlnf.cn/yuyunsvip?token=abcdefghijklmnop".into(),
+            format: iprelay_core::types::SubFormat::Auto,
+            user_agent: String::new(),
+            interval_secs: 3600,
+            enabled: true,
+            token_mask: Some("abcdef…mnop".into()),
+            last_sync_at: None,
+            last_status: "never".into(),
+            last_error: None,
+            node_count: 0,
+            tags: vec![],
+            created_at: 0,
+            updated_at: 0,
+        };
+        let v = sub_to_value(&sub);
+        let masked = v.get("url_masked").and_then(|x| x.as_str()).expect("应有 url_masked");
+        assert!(masked.contains("…"), "url_masked 应被掩码");
+        assert!(!masked.contains("abcdefghijklmnop"), "url_masked 不得含完整 token");
+        let raw = v.get("url").and_then(|x| x.as_str()).expect("应保留原 url 字段");
+        assert!(raw.contains("abcdefghijklmnop"), "原 url 字段仍含完整 token（前端按需解密）");
+    }
+
+    #[test]
+    fn sub_upsert_enabled_defaults_to_none() {
+        // 契约：create_sub 依赖 `enabled.unwrap_or(true)`；update_sub 仅当 enabled=Some 才改。
+        // 因此反序列化缺省必须为 None，而非 false（否则新建订阅会被误关）。
+        let j = serde_json::json!({ "name": "x", "url": "https://example.com/sub" });
+        let u: SubUpsert = serde_json::from_value(j).unwrap();
+        assert_eq!(u.enabled, None, "缺省 enabled 必须为 None（由 handler 决定默认 true）");
+        assert_eq!(u.interval_secs, None);
+        assert_eq!(u.user_agent, "");
+    }
+
+    #[test]
+    fn sub_upsert_explicit_disabled_is_some_false() {
+        let j = serde_json::json!({ "name": "x", "url": "https://example.com/sub", "enabled": false });
+        let u: SubUpsert = serde_json::from_value(j).unwrap();
+        assert_eq!(u.enabled, Some(false), "显式 false 必须保留为 Some(false)");
     }
 }

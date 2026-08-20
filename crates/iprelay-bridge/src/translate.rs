@@ -21,9 +21,13 @@ fn s<'a>(raw: &'a Value, k: &str) -> Option<&'a str> {
 }
 
 fn port_of(raw: &Value) -> Option<u16> {
-    raw.get("port")
-        .and_then(|v| v.as_u64().map(|n| n as u16))
-        .or_else(|| s(raw, "port").and_then(|p| p.parse::<u16>().ok()))
+    // Clash 风格用 "port"，URI/sing-box 风格用 "server_port"，两者都认
+    let from_key = |k: &str| {
+        raw.get(k)
+            .and_then(|v| v.as_u64().map(|n| n as u16))
+            .or_else(|| s(raw, k).and_then(|p| p.parse::<u16>().ok()))
+    };
+    from_key("port").or_else(|| from_key("server_port"))
 }
 
 fn tls_enabled(raw: &Value) -> bool {
@@ -90,12 +94,20 @@ fn trojan_outbound(raw: &Value) -> Value {
 }
 
 fn hysteria2_outbound(raw: &Value) -> Value {
+    // Hysteria2 基于 QUIC，订阅里常省略 `tls: true`（默认即 TLS）。
+    let tls = {
+        let mut t = tls_block(raw);
+        if t.get("enabled").and_then(|v| v.as_bool()) == Some(false) {
+            t["enabled"] = serde_json::Value::Bool(true);
+        }
+        t
+    };
     let mut o = json!({
         "type": "hysteria2",
         "server": s(raw, "server").unwrap_or(""),
         "server_port": port_of(raw).unwrap_or(0),
         "password": s(raw, "password").unwrap_or(""),
-        "tls": tls_block(raw),
+        "tls": tls,
     });
     // 可选 obfs
     if let Some(obfs) = raw.get("obfs") {
@@ -199,5 +211,22 @@ mod tests {
         assert!(to_singbox_outbound(&r).is_none());
         let r2 = raw(r#"{"type":"http","server":"1.1.1.1","port":80}"#);
         assert!(to_singbox_outbound(&r2).is_none());
+    }
+
+    #[test]
+    fn port_accepts_server_port_key_fallback() {
+        // URI 解析器等来源可能产出 sing-box 风格的 server_port 键
+        let r = raw(r#"{"type":"vless","server":"1.2.3.4","server_port":38709,"uuid":"u","tls":true}"#);
+        let o = to_singbox_outbound(&r).unwrap();
+        assert_eq!(o["server_port"], 38709);
+    }
+
+    #[test]
+    fn hysteria2_without_tls_field_defaults_to_tls() {
+        // URI 解析的 hysteria2 raw 可能不带 tls 字段 → 翻译层默认开启
+        let r = raw(r#"{"type":"hysteria2","server":"9.9.9.9","port":36712,"password":"hp","sni":"www.bing.com"}"#);
+        let o = to_singbox_outbound(&r).unwrap();
+        assert_eq!(o["tls"]["enabled"], true);
+        assert_eq!(o["tls"]["server_name"], "www.bing.com");
     }
 }

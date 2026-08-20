@@ -16,6 +16,7 @@
       <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-subscription/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-bridge/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-subscription/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iprelay-probe/examples" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/target" />
     </content>
     <orderEntry type="inheritedJdk" />

@@ -306,6 +306,10 @@ impl Node {
 
     /// 供 reqwest 使用的代理 URL（含认证），用于探测。
     pub fn proxy_url(&self) -> String {
+        // 桥接节点（vless/hysteria2/trojan/ss）走本地 sing-box SOCKS5，无需认证
+        if let Some(bp) = self.bridge_port {
+            return format!("socks5h://127.0.0.1:{bp}");
+        }
         let scheme = match self.proto {
             UpstreamProto::Http => "http",
             // socks5h = 域名交由代理解析，符合 DNS 透传约束

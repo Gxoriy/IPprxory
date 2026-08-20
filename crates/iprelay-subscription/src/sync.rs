@@ -6,8 +6,8 @@
 //! 设计要点：
 //! - **增量同步**：解析结果按节点 ID 与库内该订阅已有节点求差，仅删除「库里有、这次没有」的节点；
 //!   仍存在的节点沿用旧的健康度 / 状态，避免每次刷新都重置探测成绩。
-//! - **桥接无关**：当前 `bridge_port` 尚未启用（P2），Bridged 节点按 `into_node(None)` 落占位；
-//!   桥接启用后由数据面改写，本模块无需改动。
+//! - **桥接端口**：订阅同步直接走 `store.upsert_nodes`，不经过 `pool.import` 的 `assign_ports`；
+//!   桥接端口由 `Pool::reload_from_store`（同步后会触发）统一分配并落库，本模块无需在此处理。
 //! - **失败可观测**：拉取 / 解析 / 落库任意一步失败都写回 `subscriptions.last_status/last_error`。
 
 use crate::geo::enrich_nodes_geo;

@@ -320,21 +320,37 @@ async fn handle(dp: Arc<DataPlane>, mut sock: TcpStream, kind: ListenKind) -> an
             },
         };
 
-        let up = Upstream {
-            host: node.host.clone(),
-            port: node.port,
-            username: node.username.clone(),
-            password: node.password.clone(),
-            proto: node.proto,
-            tls: node.tls,
-            skip_cert_verify: node.skip_cert_verify,
+        let up = if let Some(bp) = node.bridge_port {
+            // 桥接节点走本地 sing-box SOCKS5
+            Upstream {
+                host: "127.0.0.1".into(),
+                port: bp,
+                username: None,
+                password: None,
+                proto: UpstreamProto::Socks5,
+                tls: false,
+                skip_cert_verify: false,
+            }
+        } else {
+            Upstream {
+                host: node.host.clone(),
+                port: node.port,
+                username: node.username.clone(),
+                password: node.password.clone(),
+                proto: node.proto,
+                tls: node.tls,
+                skip_cert_verify: node.skip_cert_verify,
+            }
         };
         let dial_start = Instant::now();
         // 普通 HTTP 转发 + 北向 HTTP 代理：走 forward 模式（直连代理、发 absolute-URI），
         // 不再套 CONNECT 隧道——否则 absolute-URI 会被原样转发给源站，源站收到的是
         // `GET http://host/path` 而非 `GET /path`，且上游凭据也会被迫进隧道。
         // 其它情形（南向 CONNECT、北向 SOCKS5/direct）维持既有建连方式。
-        let use_forward_mode = sess.http.is_some() && node.proto == UpstreamProto::Http;
+        // 桥接节点走 SOCKS5 出站，不走 HTTP forward 模式
+        let use_forward_mode = sess.http.is_some()
+            && node.proto == UpstreamProto::Http
+            && node.bridge_port.is_none();
         let r = if use_forward_mode {
             outbound::connect_forward(&up, Duration::from_millis(cfg.server.dial_timeout_ms)).await
         } else {
@@ -396,14 +412,21 @@ async fn handle(dp: Arc<DataPlane>, mut sock: TcpStream, kind: ListenKind) -> an
         ListenKind::Http => {
             if let Some((head, rest)) = &sess.http {
                 // 普通 HTTP：重建请求发往上游
-                let form = if node.proto == iprelay_core::types::UpstreamProto::Http {
+                // 桥接节点走 SOCKS5 隧道，使用 Origin 形式且无代理认证
+                let form = if node.bridge_port.is_none()
+                    && node.proto == iprelay_core::types::UpstreamProto::Http
+                {
                     in_http::UpstreamForm::HttpProxy
                 } else {
                     in_http::UpstreamForm::Origin
                 };
-                let auth = match (&node.username, &node.password) {
-                    (Some(u), Some(p)) => Some((u.as_str(), p.as_str())),
-                    _ => None,
+                let auth = if node.bridge_port.is_some() {
+                    None
+                } else {
+                    match (&node.username, &node.password) {
+                        (Some(u), Some(p)) => Some((u.as_str(), p.as_str())),
+                        _ => None,
+                    }
                 };
                 let bytes = in_http::build_upstream_request(head, form, auth);
                 upstream.write_all(&bytes).await?;

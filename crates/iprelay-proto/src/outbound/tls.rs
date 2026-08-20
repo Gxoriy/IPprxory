@@ -136,6 +136,25 @@ fn build_connector(skip_verify: bool) -> Result<TlsConnector> {
     Ok(TlsConnector::from(Arc::new(cfg)))
 }
 
+/// Wrap an existing tunnel connection in TLS for the **target host**.
+/// Used when probing HTTPS targets through a proxy tunnel — the TLS handshake
+/// happens end-to-end (client → proxy → target), not with the proxy itself.
+///
+/// `conn` is a tunnel already established through the proxy (e.g. SOCKS5 to
+/// the target). This wraps it in TLS with SNI = `host`.
+pub async fn wrap_target_tls<S>(conn: S, host: &str, skip_verify: bool) -> Result<TlsStream<S>>
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send,
+{
+    let connector = build_connector(skip_verify)?;
+    let name = ServerName::try_from(host.to_string())
+        .map_err(|e| Error::upstream(format!("目标 host 非法 SNI {}: {e}", host)))?;
+    connector
+        .connect(name, conn)
+        .await
+        .map_err(|e| Error::upstream(format!("与目标 {} 建立 TLS 失败: {e}", host)))
+}
+
 /// 若 `up.tls` 为真，把已建立的 TCP 连接升级为 TLS 隧道（SNI = 上游 host）；
 /// 否则原样返回 TCP。
 pub async fn wrap_if_needed(up: &Upstream, tcp: TcpStream) -> Result<Conn> {

@@ -141,12 +141,24 @@ impl Pool {
         match self.store.load_nodes().await {
             Ok(list) => {
                 let n = list.len();
-                for node in list {
+                // 桥接启用时，为需要桥接的节点分配本地端口并回写（订阅同步走 store.upsert_nodes、
+                // 不经过 pool.import，故在此统一补齐 bridge_port，避免节点永不桥接）。
+                let nodes = if let Some(b) = &self.bridge {
+                    let mut nodes = list;
+                    b.assign_ports(&mut nodes);
+                    if let Err(e) = self.store.upsert_nodes(&nodes).await {
+                        tracing::error!(error = %e, "回写桥接端口失败");
+                    }
+                    nodes
+                } else {
+                    list
+                };
+                for node in nodes {
                     self.nodes.insert(node.id.clone(), node);
                 }
                 tracing::info!(count = n, "从存储载入节点");
                 self.rebuild_snapshot();
-                // 桥接实例对账（端口分配已随节点落库，这里只负责拉起进程）
+                // 桥接实例对账（端口分配已随节点落库，这里负责拉起进程）
                 if let Some(b) = &self.bridge {
                     b.reconcile(&self.all()).await;
                 }

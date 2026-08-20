@@ -16,8 +16,10 @@ use iprelay_core::config::BridgeCfg;
 use iprelay_core::types::Node;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::process::{Child, Command};
 use tokio::sync::Mutex;
 
@@ -33,6 +35,100 @@ pub struct BridgeManager {
     cfg: BridgeCfg,
     data_dir: String,
     instances: Arc<Mutex<HashMap<String, Instance>>>,
+}
+
+/// 构造单个节点的完整 sing-box 配置（入站 socks + 出站 + direct + 独立 DNS）。
+/// 纯函数，便于单测；`start_node` 调用它后落盘并启动进程。
+fn build_singbox_config(
+    mut outbound: Value,
+    port: u16,
+    log_path: &str,
+    bind_interface: &str,
+) -> Value {
+    if let Some(o) = outbound.as_object_mut() {
+        o.insert("tag".into(), json!("proxy"));
+        if !bind_interface.is_empty() {
+            o.insert("bind_interface".into(), json!(bind_interface));
+        }
+    }
+    json!({
+        "inbounds": [{
+            "type": "socks",
+            "listen": "127.0.0.1",
+            "listen_port": port,
+            "sniff": false,
+        }],
+        "outbounds": [
+            outbound,
+            // direct 出站供 DNS 解析使用，走物理网卡绕过 Clash TUN
+            { "type": "direct", "tag": "direct" },
+        ],
+        // auto_detect_interface 让 sing-box 自动绑定物理网卡，
+        // 配合「生成期用 DoH 把 server 域名解析为真实 IP」绕过 Clash TUN / fake-ip。
+        // default_domain_resolver 仅作兜底（极少数 DoH 解析失败的域名才会走到这里）。
+        "route": {
+            "auto_detect_interface": true,
+            "default_domain_resolver": "dns-cf",
+        },
+        // 兜底 DNS（sing-box 1.12+ 新版 server 格式）：仅当 server 仍是域名时用于解析。
+        // 不设 detour：sing-box 1.13 视 "detour 到空 direct" 为非法；
+        // auto_detect_interface 已让 DNS 查询绑定物理网卡。
+        "dns": {
+            "servers": [
+                { "type": "udp", "tag": "dns-cf", "server": "1.1.1.1" },
+                { "type": "udp", "tag": "dns-gg", "server": "8.8.8.8" },
+            ],
+            "strategy": "prefer_ipv4",
+        },
+        "log": { "level": "info", "output": log_path },
+    })
+}
+
+/// 通过 DoH（DNS over HTTPS）把代理服务器域名解析为真实 IPv4。
+///
+/// **为什么不用系统 DNS / sing-box 内置 DNS**：本机开着 Clash TUN + fake-ip，
+/// 系统 DNS 会把任何域名解析成 `198.18.x.x` 假 IP；sing-box 内置 DNS（1.1.1.1/8.8.8.8）
+/// 在大陆网络下 UDP 53 到境外被墙而超时。两条路都拿不到真实 IP → 桥接隧道建不起来。
+///
+/// DoH 走的是普通 HTTPS（Clash 不会伪造其响应），能拿到真实 IP。解析成功后由调用方
+/// 把真实 IP 写进 sing-box 的 `server` 字段，配合 `auto_detect_interface` 让 sing-box
+/// 直连物理网卡绕过 Clash TUN，隧道即可稳定建立。
+async fn resolve_real_ip(host: &str) -> Option<String> {
+    const DOH: &[&str] = &[
+        "https://dns.google/resolve?name={H}&type=A",
+        "https://dns.alidns.com/resolve?name={H}&type=A",
+    ];
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(8))
+        .build()
+        .ok()?;
+    for ep in DOH {
+        let url = ep.replace("{H}", host);
+        let resp = match client.get(&url).send().await {
+            Ok(r) => r,
+            Err(_) => continue,
+        };
+        let val: Value = match resp.json().await {
+            Ok(v) => v,
+            Err(_) => continue,
+        };
+        // Status==0 表示成功；取第一条 A 记录（IPv4）
+        if val.get("Status").and_then(|s| s.as_i64()) != Some(0) {
+            continue;
+        }
+        if let Some(answers) = val.get("Answer").and_then(|a| a.as_array()) {
+            for a in answers {
+                if a.get("type").and_then(|t| t.as_i64()) == Some(1) {
+                    if let Some(data) = a.get("data").and_then(|d| d.as_str()) {
+                        if data.parse::<Ipv4Addr>().is_ok() {
+                            return Some(data.to_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
 impl BridgeManager {
@@ -121,13 +217,37 @@ impl BridgeManager {
         self.stop_node(&n.id).await;
 
         let raw = n.raw_config.as_ref().unwrap_or(&Value::Null);
-        let outbound = match to_singbox_outbound(raw) {
+        let mut outbound = match to_singbox_outbound(raw) {
             Some(o) => o,
             None => {
                 tracing::warn!(id = %n.id, "节点协议无法翻译为 sing-box 出站，跳过桥接");
                 return;
             }
         };
+
+        // 把代理服务器域名解析为真实 IP（DoH），避免 Clash fake-ip / 境外 DNS 超时
+        // 导致 sing-box 拿不到真实 IP、隧道建立失败。TLS SNI 走 tls.server_name，不受替换影响。
+        let server_host = outbound
+            .get("server")
+            .and_then(|s| s.as_str())
+            .map(|s| s.to_string());
+        if let Some(server) = server_host {
+            if server.parse::<Ipv4Addr>().is_err() {
+                match resolve_real_ip(&server).await {
+                    Some(ip) => {
+                        if let Some(o) = outbound.as_object_mut() {
+                            o.insert("server".into(), json!(ip));
+                            tracing::info!(id = %n.id, domain = %server, resolved = %ip, "代理服务器域名已解析为真实 IP");
+                        }
+                    }
+                    None => tracing::warn!(
+                        id = %n.id,
+                        server = %server,
+                        "DoH 解析代理服务器失败，沿用域名（可能受网络限制导致隧道无法建立）"
+                    ),
+                }
+            }
+        }
 
         let dir = self.cfg.config_dir.replace("{data_dir}", &self.data_dir);
         if let Err(e) = std::fs::create_dir_all(&dir) {
@@ -136,21 +256,7 @@ impl BridgeManager {
         }
         let cfg_path = PathBuf::from(&dir).join(format!("{}.json", sanitize(&n.id)));
         let log_path = format!("{}/{}.log", dir, sanitize(&n.id));
-        // 出站对象加 tag，避免 json! 宏的 .. 展开兼容问题
-        let mut outbound = outbound;
-        if let Some(o) = outbound.as_object_mut() {
-            o.insert("tag".into(), json!("proxy"));
-        }
-        let sb_cfg = json!({
-            "inbounds": [{
-                "type": "socks",
-                "listen": "127.0.0.1",
-                "listen_port": port,
-                "sniff": false,
-            }],
-            "outbounds": [ outbound ],
-            "log": { "level": "info", "output": log_path },
-        });
+        let sb_cfg = build_singbox_config(outbound, port, &log_path, &self.cfg.bind_interface);
         if let Err(e) = std::fs::write(&cfg_path, serde_json::to_string_pretty(&sb_cfg).unwrap_or_default()) {
             tracing::warn!(error = %e, path = %cfg_path.display(), "写入 sing-box 配置失败");
             return;
@@ -225,4 +331,43 @@ fn sanitize(id: &str) -> String {
     id.chars()
         .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_has_dns_and_direct_to_bypass_clash_fakeip() {
+        // 关键：生成的 sing-box 配置必须含独立 DNS + direct 出站，
+        // 否则 server 域名被 Clash fake-ip 解析为 198.18.x.x → 拨号失败。
+        let outbound = json!({
+            "type": "hysteria2",
+            "server": "a6.mhlnf.cn",
+            "server_port": 19418,
+            "password": "pw",
+            "tls": { "enabled": true, "server_name": "www.bing.com", "insecure": true },
+        });
+        let cfg = build_singbox_config(outbound, 39000, "/tmp/x.log", "");
+
+        // 代理出站带 tag=proxy
+        let obs = cfg["outbounds"].as_array().unwrap();
+        assert_eq!(obs[0]["tag"], "proxy");
+        // 存在 direct 出站供 DNS 使用
+        assert!(obs.iter().any(|o| o["type"] == "direct" && o["tag"] == "direct"));
+        // route 有 default_domain_resolver 强制 sing-box 自行解析域名
+        assert_eq!(cfg["route"]["auto_detect_interface"], true);
+        assert_eq!(cfg["route"]["default_domain_resolver"], "dns-cf");
+        // 独立 DNS（1.12+ 新版 server 格式），不设 detour（sing-box 1.13 视为非法）
+        let servers = cfg["dns"]["servers"].as_array().unwrap();
+        assert!(servers.iter().all(|s| s["type"] == "udp"));
+        assert_eq!(cfg["dns"]["strategy"], "prefer_ipv4");
+    }
+
+    #[test]
+    fn config_attaches_bind_interface_when_set() {
+        let outbound = json!({ "type": "vless", "server": "1.2.3.4", "server_port": 443, "uuid": "u" });
+        let cfg = build_singbox_config(outbound, 39001, "/tmp/y.log", "以太网");
+        assert_eq!(cfg["outbounds"][0]["bind_interface"], "以太网");
+    }
 }

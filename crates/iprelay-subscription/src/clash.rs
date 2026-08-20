@@ -120,7 +120,17 @@ fn yaml_to_json(v: &Value) -> serde_json::Value {
     match v {
         Value::Null => serde_json::Value::Null,
         Value::Bool(b) => serde_json::Value::Bool(*b),
-        Value::Number(n) => serde_json::Value::from(n.as_f64().unwrap_or(0.0)),
+        Value::Number(n) => {
+            // 保留整数形态：serde_json 的 as_u64 对浮点变体返回 None，
+            // 否则 raw_config 里的 port 等整型字段会被翻译层当作缺失而落到 0。
+            if let Some(i) = n.as_i64() {
+                serde_json::Value::from(i)
+            } else if let Some(f) = n.as_f64() {
+                serde_json::Value::from(f)
+            } else {
+                serde_json::Value::Null
+            }
+        }
         Value::String(s) => serde_json::Value::String(s.clone()),
         Value::Sequence(seq) => {
             serde_json::Value::Array(seq.iter().map(yaml_to_json).collect())

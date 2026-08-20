@@ -357,6 +357,10 @@ pub struct BridgeCfg {
     pub config_dir: String,
     /// 进程崩溃后退避重启间隔（毫秒）
     pub restart_backoff_ms: u64,
+    /// 绑定出站网卡名（绕过 Clash TUN / 系统 VPN 拦截）。
+    /// 留空 = 依赖 sing-box route.auto_detect_interface 自动检测物理网卡；
+    /// 手动指定如 "以太网" / "Ethernet" / "WLAN" 可覆盖自动检测。
+    pub bind_interface: String,
 }
 
 impl Default for BridgeCfg {
@@ -368,6 +372,7 @@ impl Default for BridgeCfg {
             max_instances: 200,
             config_dir: "{data_dir}/bridge".into(),
             restart_backoff_ms: 3_000,
+            bind_interface: String::new(),
         }
     }
 }

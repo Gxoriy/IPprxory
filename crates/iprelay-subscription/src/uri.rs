@@ -193,25 +193,111 @@ fn parse_vmess(body: &str, name: &str) -> Result<(String, u16, Option<String>, O
     Ok((host, port, None, Some(id), "vmess".into(), raw))
 }
 
-/// vless://uuid@host:port?query#name
+/// 从 URI 的 `host:port?query` 段提取 query 参数（值已 percent-decode）。
+///
+/// vless/hysteria2/trojan 的 TLS/Reality/obfs 等关键参数全部在 query 里：
+/// `?security=reality&pbk=...&sid=...&flow=...&sni=...`，缺失它们桥接翻译就无法工作。
+fn query_map(rest: &str) -> std::collections::HashMap<String, String> {
+    let mut m = std::collections::HashMap::new();
+    let query = match rest.split_once('?') {
+        Some((_, q)) => q,
+        None => return m,
+    };
+    for pair in query.split('&') {
+        if pair.is_empty() {
+            continue;
+        }
+        let (k, v) = match pair.split_once('=') {
+            Some((k, v)) => (k, v),
+            None => (pair, ""),
+        };
+        let val = percent_decode_str(v).decode_utf8_lossy().to_string();
+        m.insert(k.to_ascii_lowercase(), val);
+    }
+    m
+}
+
+fn q_bool(m: &std::collections::HashMap<String, String>, k: &str) -> bool {
+    matches!(m.get(k).map(|s| s.as_str()), Some("1") | Some("true"))
+}
+
+/// vless://uuid@host:port?security=reality&flow=xtls-rprx-vision&pbk=...&sid=...&sni=...&fp=chrome#name
+///
+/// 生成 Clash 风格 raw_config（port / tls / sni / flow / reality-opts / client-fingerprint），
+/// 与 `iprelay-bridge::translate` 期望的字段名完全对齐。
 fn parse_vless(body: &str, name: &str) -> Result<(String, u16, Option<String>, Option<String>, String, serde_json::Value), String> {
     let (uuid, rest) = body.split_once('@').ok_or("vless 缺 @")?;
     let (host, port) = split_host_port(rest)?;
-    let raw = json!({
-        "type": "vless", "server": host, "server_port": port,
+    let q = query_map(rest);
+
+    let mut raw = json!({
+        "type": "vless", "server": host, "port": port,
         "uuid": uuid, "name": name
     });
+    let obj = raw.as_object_mut().unwrap();
+    if let Some(flow) = q.get("flow").filter(|s| !s.is_empty()) {
+        obj.insert("flow".into(), json!(flow));
+    }
+    // security=reality → tls + reality-opts；security=tls → tls
+    match q.get("security").map(|s| s.as_str()).unwrap_or("") {
+        "reality" => {
+            obj.insert("tls".into(), json!(true));
+            let mut ro = serde_json::Map::new();
+            if let Some(pbk) = q.get("pbk").filter(|s| !s.is_empty()) {
+                ro.insert("public-key".into(), json!(pbk));
+            }
+            if let Some(sid) = q.get("sid").filter(|s| !s.is_empty()) {
+                ro.insert("short-id".into(), json!(sid));
+            }
+            obj.insert("reality-opts".into(), serde_json::Value::Object(ro));
+        }
+        "tls" => {
+            obj.insert("tls".into(), json!(true));
+        }
+        _ => {}
+    }
+    if let Some(sni) = q
+        .get("sni")
+        .or_else(|| q.get("servername"))
+        .or_else(|| q.get("peer"))
+        .filter(|s| !s.is_empty())
+    {
+        obj.insert("sni".into(), json!(sni));
+    }
+    if let Some(fp) = q.get("fp").filter(|s| !s.is_empty()) {
+        obj.insert("client-fingerprint".into(), json!(fp));
+    }
+    if let Some(net) = q.get("type").filter(|s| !s.is_empty()) {
+        // vless URI 的 type 是传输层（tcp/ws/grpc），映射为 clash 的 network
+        obj.insert("network".into(), json!(net));
+    }
+    if q_bool(&q, "allowinsecure") || q_bool(&q, "insecure") {
+        obj.insert("skip-cert-verify".into(), json!(true));
+    }
     Ok((host, port, None, Some(uuid.to_string()), "vless".into(), raw))
 }
 
-/// trojan://password@host:port?...
+/// trojan://password@host:port?sni=x.com&allowInsecure=1#name
 fn parse_trojan(body: &str, name: &str) -> Result<(String, u16, Option<String>, Option<String>, String, serde_json::Value), String> {
     let (password, rest) = body.split_once('@').ok_or("trojan 缺 @")?;
     let (host, port) = split_host_port(rest)?;
-    let raw = json!({
-        "type": "trojan", "server": host, "server_port": port,
-        "password": password, "name": name
+    let q = query_map(rest);
+    // trojan 默认走 TLS
+    let mut raw = json!({
+        "type": "trojan", "server": host, "port": port,
+        "password": password, "name": name, "tls": true
     });
+    let obj = raw.as_object_mut().unwrap();
+    if let Some(sni) = q
+        .get("sni")
+        .or_else(|| q.get("peer"))
+        .filter(|s| !s.is_empty())
+    {
+        obj.insert("sni".into(), json!(sni));
+    }
+    if q_bool(&q, "allowinsecure") || q_bool(&q, "insecure") {
+        obj.insert("skip-cert-verify".into(), json!(true));
+    }
     Ok((host, port, None, Some(password.to_string()), "trojan".into(), raw))
 }
 
@@ -219,11 +305,27 @@ fn parse_hysteria2(body: &str, name: &str, scheme: &str) -> Result<(String, u16,
     // hysteria2://password@host:port 或 hysteria://...
     let (auth, rest) = body.split_once('@').ok_or("hysteria 缺 @")?;
     let (host, port) = split_host_port(rest)?;
-    let kind = if scheme.contains("2") { "hysteria2" } else { "hysteria" };
-    let raw = json!({
-        "type": kind, "server": host, "server_port": port,
+    let q = query_map(rest);
+    let kind = if scheme.contains('2') { "hysteria2" } else { "hysteria" };
+    let mut raw = json!({
+        "type": kind, "server": host, "port": port,
         "password": auth, "name": name
     });
+    let obj = raw.as_object_mut().unwrap();
+    if let Some(sni) = q.get("sni").or_else(|| q.get("peer")).filter(|s| !s.is_empty()) {
+        obj.insert("sni".into(), json!(sni));
+    }
+    if q_bool(&q, "insecure") || q_bool(&q, "allowinsecure") {
+        obj.insert("skip-cert-verify".into(), json!(true));
+    }
+    if let Some(obfs) = q.get("obfs").filter(|s| !s.is_empty()) {
+        let mut o = serde_json::Map::new();
+        o.insert("type".into(), json!(obfs));
+        if let Some(opw) = q.get("obfs-password").filter(|s| !s.is_empty()) {
+            o.insert("password".into(), json!(opw));
+        }
+        obj.insert("obfs".into(), serde_json::Value::Object(o));
+    }
     Ok((host, port, None, Some(auth.to_string()), kind.to_string(), raw))
 }
 
@@ -312,5 +414,82 @@ r27j6txj5s7j:994vipp2hrqaqh7@209.50.180.207:3129
         // Clash YAML 仍优先
         let clash = "proxies:\n  - name: x\n    type: http\n    server: 1.1.1.1\n    port: 80\n";
         assert_eq!(detect_format(clash), SubFormat::Clash);
+    }
+
+    #[test]
+    fn vless_uri_keeps_reality_params() {
+        // 真实机场下发的 vless:// URI（含 Reality 全参）
+        let uri = "vless://7a52bf04-05dc-4251-9a3a-160670a5a8f8@18.136.212.107:50284?mode=multi&security=reality&encryption=none&type=tcp&flow=xtls-rprx-vision&pbk=cv23j5RQKJBa72H9O_Ui-yWvKJ5TeSf08gmqIYJ2JG0&sid=35e0273c5d256abb&sni=www.tue.nl&servername=www.tue.nl&fp=chrome#%F0%9F%87%AD%F0%9F%87%B0%E9%A6%99%E6%B8%AF01";
+        let r = parse_uri_list(uri);
+        assert_eq!(r.nodes.len(), 1);
+        let n = &r.nodes[0];
+        assert_eq!(n.kind, "vless");
+        assert_eq!(n.host, "18.136.212.107");
+        assert_eq!(n.port, 50284);
+        // raw_config 必须保留桥接翻译所需的全部字段
+        let raw = n.raw.as_object().unwrap();
+        assert_eq!(raw.get("port").and_then(|v| v.as_u64()), Some(50284));
+        assert_eq!(raw.get("flow").and_then(|v| v.as_str()), Some("xtls-rprx-vision"));
+        assert_eq!(raw.get("tls").and_then(|v| v.as_bool()), Some(true));
+        assert_eq!(raw.get("sni").and_then(|v| v.as_str()), Some("www.tue.nl"));
+        assert_eq!(raw.get("client-fingerprint").and_then(|v| v.as_str()), Some("chrome"));
+        let ro = raw.get("reality-opts").unwrap().as_object().unwrap();
+        assert_eq!(
+            ro.get("public-key").and_then(|v| v.as_str()),
+            Some("cv23j5RQKJBa72H9O_Ui-yWvKJ5TeSf08gmqIYJ2JG0")
+        );
+        assert_eq!(ro.get("short-id").and_then(|v| v.as_str()), Some("35e0273c5d256abb"));
+    }
+
+    #[test]
+    fn hysteria2_uri_keeps_sni_insecure_obfs() {
+        let uri = "hysteria2://pass123@a6.mhlnf.cn:41391?sni=www.bing.com&insecure=1&obfs=salamander&obfs-password=obpw#%E9%A6%99%E6%B8%AF01";
+        let r = parse_uri_list(uri);
+        let n = &r.nodes[0];
+        assert_eq!(n.kind, "hysteria2");
+        assert_eq!(n.port, 41391);
+        let raw = n.raw.as_object().unwrap();
+        assert_eq!(raw.get("port").and_then(|v| v.as_u64()), Some(41391));
+        assert_eq!(raw.get("sni").and_then(|v| v.as_str()), Some("www.bing.com"));
+        assert_eq!(raw.get("skip-cert-verify").and_then(|v| v.as_bool()), Some(true));
+        let ob = raw.get("obfs").unwrap().as_object().unwrap();
+        assert_eq!(ob.get("type").and_then(|v| v.as_str()), Some("salamander"));
+        assert_eq!(ob.get("password").and_then(|v| v.as_str()), Some("obpw"));
+    }
+
+    #[test]
+    fn trojan_uri_keeps_sni_and_insecure() {
+        let uri = "trojan://pw@1.2.3.4:443?sni=x.com&allowInsecure=1#tj";
+        let r = parse_uri_list(uri);
+        let n = &r.nodes[0];
+        assert_eq!(n.kind, "trojan");
+        let raw = n.raw.as_object().unwrap();
+        assert_eq!(raw.get("tls").and_then(|v| v.as_bool()), Some(true));
+        assert_eq!(raw.get("sni").and_then(|v| v.as_str()), Some("x.com"));
+        assert_eq!(raw.get("skip-cert-verify").and_then(|v| v.as_bool()), Some(true));
+        assert_eq!(raw.get("port").and_then(|v| v.as_u64()), Some(443));
+    }
+
+    #[test]
+    fn vless_uri_without_security_has_no_tls() {
+        // 无 security 参数 → 不开 TLS，不能凭空捏造 reality
+        let uri = "vless://u-1@1.2.3.4:443?type=tcp#n";
+        let r = parse_uri_list(uri);
+        let raw = r.nodes[0].raw.as_object().unwrap();
+        assert!(raw.get("tls").is_none());
+        assert!(raw.get("reality-opts").is_none());
+    }
+
+    #[test]
+    fn uri_raw_config_translates_to_singbox() {
+        // 端到端：URI 解析的 raw_config 必须能被桥接翻译器接受
+        let uri = "vless://7a52bf04-05dc-4251-9a3a-160670a5a8f8@18.136.212.107:50284?security=reality&type=tcp&flow=xtls-rprx-vision&pbk=cv23j5RQKJBa72H9O_Ui-yWvKJ5TeSf08gmqIYJ2JG0&sid=35e0273c5d256abb&sni=www.tue.nl&fp=chrome#n";
+        let r = parse_uri_list(uri);
+        let out = iprelay_bridge::translate::to_singbox_outbound(&r.nodes[0].raw).unwrap();
+        assert_eq!(out["server_port"], 50284);
+        assert_eq!(out["flow"], "xtls-rprx-vision");
+        assert_eq!(out["tls"]["enabled"], true);
+        assert_eq!(out["tls"]["reality"]["public_key"], "cv23j5RQKJBa72H9O_Ui-yWvKJ5TeSf08gmqIYJ2JG0");
+        assert_eq!(out["tls"]["utls"]["fingerprint"], "chrome");
     }
 }

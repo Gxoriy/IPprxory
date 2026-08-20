@@ -1158,6 +1158,7 @@ name = "iprelay-bridge"
 version = "0.1.0"
 dependencies = [
  "iprelay-core",
+ "reqwest",
  "serde",
  "serde_json",
  "tokio",
@@ -1320,6 +1321,7 @@ dependencies = [
  "base64",
  "chrono",
  "hex",
+ "iprelay-bridge",
  "iprelay-core",
  "iprelay-store",
  "percent-encoding",

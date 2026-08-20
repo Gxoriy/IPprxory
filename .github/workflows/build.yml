@@ -1,0 +1,39 @@
+name: Build Linux Binary
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 步骤 1: 检出代码
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 步骤 2: 设置 Rust 环境并缓存依赖
+      - name: Set up Rust and cache dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      # 步骤 3: 编译项目
+      - name: Build project
+        run: cargo build --release --locked
+
+      # 步骤 4: 上传构建产物
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iprelay-linux-x86_64
+          path: target/release/iprelay

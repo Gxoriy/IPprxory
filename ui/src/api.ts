@@ -32,6 +32,8 @@ export const api = {
   // 概览 / 健康
   overview: () => request('/overview'),
   stats: () => request('/pool/stats'),
+  // 端到端可用性（南向代理 → 机场节点 → 外网）
+  e2eDiagnose: () => request('/diagnose/e2e'),
 
   // 节点
   listNodes: (q: Record<string, any> = {}) => {
@@ -92,6 +94,18 @@ export const api = {
   syncAllSubs: () => request('/subscriptions/sync-all', { method: 'POST' }),
   subNodes: (id: string) =>
     request('/subscriptions/' + encodeURIComponent(id) + '/nodes'),
+
+  // 分发订阅（导出给 Clash / v2Ray / SS 等外部 App）
+  listExports: () => request('/exports'),
+  createExport: (body: any) =>
+    request('/exports', { method: 'POST', body: JSON.stringify(body) }),
+  updateExport: (token: string, body: any) =>
+    request('/exports/' + encodeURIComponent(token), {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  deleteExport: (token: string) =>
+    request('/exports/' + encodeURIComponent(token), { method: 'DELETE' }),
 
   // 配置 / 探测策略
   getConfig: () => request('/config'),

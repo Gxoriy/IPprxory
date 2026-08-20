@@ -66,13 +66,13 @@ audit_retention_days = 180
 
 [storage]
 data_dir = "./data"
-database_url = "sqlite:./tmp/data10/iprelay.db?mode=rwc"
+database_url = "sqlite:./tmp/data11/iprelay.db?mode=rwc"
 flush_interval_secs = 10
 probe_retention_secs = 604800
 
 [log]
 level = "info"
-dir = "./tmp/logs12"
+dir = "./tmp/logs13"
 json = false
 stdout = true
 
@@ -91,7 +91,7 @@ enabled = true
 binary_path = "C:/Users/zhiao888/.workbuddy/bin/sing-box-1.13.19/sing-box-1.13.19-windows-amd64/sing-box.exe"
 listen_base_port = 39000
 max_instances = 200
-config_dir = "./tmp/bridge8"
+config_dir = "./tmp/bridge9"
 restart_backoff_ms = 3000
 # 绑定出站网卡名（绕过 Clash TUN / 系统 VPN 对 sing-box 出站的拦截）。
 # 留空 = sing-box 自动检测物理网卡（auto_detect_interface）。

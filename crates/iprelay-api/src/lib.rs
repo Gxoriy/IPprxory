@@ -100,6 +100,8 @@ pub fn router(state: AppState, web_dir: Option<&str>) -> Router {
         .route("/probe/check", post(probe_check))
         .route("/probe/url", post(probe_url))
         .route("/probe/kick", post(probe_kick))
+        // 端到端可用性诊断（南向代理 → 机场节点 → 外网）
+        .route("/diagnose/e2e", get(e2e_diagnose))
         .with_state(state.clone());
 
     let mut app = Router::new()
@@ -1626,6 +1628,89 @@ async fn export_subscription(
         resp_headers.insert(axum::http::header::CONTENT_DISPOSITION, v);
     }
     (StatusCode::OK, resp_headers, body).into_response()
+}
+
+// ---------------------------------------------------------------------------
+// 端到端可用性诊断（南向代理 → 机场节点 → 外网）
+//
+// 这是「创建南向凭证(订阅) → 节点池放在机场上使用并可通」的验收抓手：
+// 从服务端以**真实客户端身份**连南向 SOCKS5 代理（1088），访问**字面量 IP** 目标，
+// 彻底规避 Clash fake-ip / 本地 DNS 污染（与 probe 走自研 SOCKS5 隧道同理）。
+// 返回可达性 / HTTP 状态 / 延迟 / 出口 IP，前端概览页据此可视化「可通」。
+// ---------------------------------------------------------------------------
+
+/// 从 Cloudflare trace 响应体抽取出口 IP（形如 `ip=1.2.3.4`）。
+fn parse_trace_ip(body: &str) -> Option<String> {
+    body.lines()
+        .find_map(|l| l.trim().strip_prefix("ip=").map(|v| v.trim().to_string()))
+}
+
+async fn e2e_diagnose(State(s): State<AppState>) -> ApiResult<Json<serde_json::Value>> {
+    let socks = s.dp.pool.config().server.socks5_listen.clone();
+    // 0.0.0.0 / [::] 监听需改连本机回环
+    let proxy_addr = socks
+        .replace("0.0.0.0", "127.0.0.1")
+        .replace("[::]", "127.0.0.1");
+    let proxy = format!("socks5://{proxy_addr}");
+    // 字面量 IP 目标，避免本地 DNS 解析被 Clash fake-ip 劫持
+    let target = "http://1.1.1.1/cdn-cgi/trace";
+
+    let client = reqwest::Client::builder()
+        .proxy(
+            reqwest::Proxy::all(&proxy)
+                .map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, format!("代理配置错误: {e}")))?,
+        )
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, format!("HTTP 客户端构建失败: {e}")))?;
+
+    let start = std::time::Instant::now();
+    let res = client.get(target).send().await;
+    let latency_ms = start.elapsed().as_millis() as u64;
+
+    match res {
+        Ok(r) => {
+            let status = r.status().as_u16();
+            let body = r.text().await.unwrap_or_default();
+            let exit_ip = parse_trace_ip(&body);
+            let reachable = (200..400).contains(&status);
+            Ok(Json(json!({
+                "ok": true,
+                "reachable": reachable,
+                "http_status": status,
+                "latency_ms": latency_ms,
+                "exit_ip": exit_ip,
+                "target": target,
+                "proxy": proxy,
+            })))
+        }
+        Err(e) => Ok(Json(json!({
+            "ok": true,
+            "reachable": false,
+            "http_status": null,
+            "latency_ms": latency_ms,
+            "exit_ip": null,
+            "target": target,
+            "proxy": proxy,
+            "error": e.to_string(),
+        }))),
+    }
+}
+
+#[cfg(test)]
+mod e2e_tests {
+    use super::parse_trace_ip;
+
+    #[test]
+    fn parse_trace_ip_extracts_client_ip() {
+        let body = "fl=...\nip=203.0.113.45\nh=...\n";
+        assert_eq!(parse_trace_ip(body).as_deref(), Some("203.0.113.45"));
+    }
+
+    #[test]
+    fn parse_trace_ip_returns_none_when_absent() {
+        assert_eq!(parse_trace_ip("fl=...\nh=example.com\n"), None);
+    }
 }
 
 #[cfg(test)]

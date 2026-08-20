@@ -4,8 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>iprelay · IP 代理中转站</title>
-    <script type="module" crossorigin src="./assets/index-CuYgEx78.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D307GsJc.css">
+    <script>
+      // 主题初始化（避免闪烁）：优先 localStorage，否则跟随系统
+      (function () {
+        try {
+          var t = localStorage.getItem('iprelay_theme');
+          if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-CJXR_GiT.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Dn_k-DyY.css">
   </head>
   <body>
     <div id="root"></div>

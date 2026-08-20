@@ -2,8 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/* ===== 设计令牌（参考 ai-control-console.html，支持亮/暗）=====
+   Tailwind 语义色 panel/ink/muted/line/ok/warn/danger 通过此处变量驱动。 */
+:root,
+[data-theme='light'] {
   color-scheme: light;
+  --bg: 245 247 250;
+  --panel: 255 255 255;
+  --panel-muted: 238 241 246;
+  --border: 226 232 240;
+  --text: 28 35 48;
+  --text-strong: 15 22 34;
+  --muted: 138 148 166;
+  --ok: 34 162 92;
+  --ok-weak: 226 240 232;
+  --warn: 196 138 16;
+  --warn-weak: 252 244 220;
+  --danger: 217 60 60;
+  --danger-weak: 250 230 230;
+  --accent: 79 140 255;
+  --accent-weak: 232 240 255;
+  --shadow: 0 2px 10px rgba(20, 30, 50, 0.06);
+  --scrollbar: 203 211 224;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: 14 19 32;
+  --panel: 22 29 46;
+  --panel-muted: 29 38 56;
+  --border: 40 51 73;
+  --text: 214 220 235;
+  --text-strong: 241 244 251;
+  --muted: 139 151 173;
+  --ok: 72 207 142;
+  --ok-weak: 24 44 33;
+  --warn: 240 175 67;
+  --warn-weak: 56 42 18;
+  --danger: 250 110 110;
+  --danger-weak: 60 32 32;
+  --accent: 91 155 255;
+  --accent-weak: 30 42 70;
+  --shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+  --scrollbar: 44 56 82;
 }
 
 html,
@@ -16,6 +57,59 @@ body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  background: #f4f6fb;
-  color: #1f2430;
+  background: rgb(var(--bg));
+  color: rgb(var(--text));
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.2s, color 0.2s;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--scrollbar));
+  border-radius: 6px;
+}
+
+/* 统一卡片阴影（覆盖 Tailwind shadow-sm，贴近参考风格） */
+.shadow-soft {
+  box-shadow: var(--shadow);
+}
+
+/* 状态点（参考 HTML .dot） */
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(var(--muted));
+  display: inline-block;
+}
+.dot.ok {
+  background: rgb(var(--ok));
+  box-shadow: 0 0 0 3px rgb(var(--ok) / 0.18);
+}
+.dot.warn {
+  background: rgb(var(--warn));
+}
+.dot.danger {
+  background: rgb(var(--danger));
+}
+
+/* 输入框统一（参考风格：浅边框 + focus accent） */
+input,
+select,
+textarea {
+  background: rgb(var(--panel));
+  color: rgb(var(--text));
+  border-color: rgb(var(--border));
+  outline: none;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: rgb(var(--accent));
+  box-shadow: 0 0 0 3px rgb(var(--accent) / 0.12);
 }

@@ -1144,6 +1144,7 @@ dependencies = [
  "iprelay-probe",
  "iprelay-store",
  "iprelay-subscription",
+ "reqwest",
  "serde",
  "serde_json",
  "tokio",

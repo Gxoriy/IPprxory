@@ -17,10 +17,10 @@ function Card({
   className?: string
 }) {
   return (
-    <div className={`bg-white rounded-xl shadow-sm border border-slate-200 ${className}`}>
+    <div className={`bg-panel rounded-xl shadow-soft border border-line ${className}`}>
       {title && (
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-          <h3 className="font-semibold text-slate-700">{title}</h3>
+        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+          <h3 className="font-semibold text-ink-strong">{title}</h3>
           {right}
         </div>
       )}
@@ -45,10 +45,10 @@ function Button({
   const base =
     'inline-flex items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed'
   const styles: Record<string, string> = {
-    primary: 'bg-brand-600 text-white hover:bg-brand-700',
-    ghost: 'bg-white text-slate-600 border border-slate-300 hover:bg-slate-50',
-    soft: 'bg-brand-50 text-brand-700 hover:bg-brand-100',
-    danger: 'bg-rose-600 text-white hover:bg-rose-700',
+    primary: 'bg-accent text-white hover:opacity-90',
+    ghost: 'bg-panel text-ink border border-line hover:bg-panel-muted',
+    soft: 'bg-accent-weak text-accent hover:opacity-90',
+    danger: 'bg-danger text-white hover:opacity-90',
   }
   return (
     <button className={`${base} ${styles[variant]} ${className}`} onClick={onClick} disabled={disabled}>
@@ -72,20 +72,20 @@ function fmtUptime(s: number): string {
   return `${m}分`
 }
 function stateBadge(state: string, disabled?: boolean): { text: string; cls: string } {
-  if (disabled) return { text: '已禁用', cls: 'bg-slate-200 text-slate-600' }
+  if (disabled) return { text: '已禁用', cls: 'bg-panel-muted text-ink' }
   switch (state) {
     case 'Healthy':
-      return { text: '健康', cls: 'bg-emerald-100 text-emerald-700' }
+      return { text: '健康', cls: 'bg-ok-weak text-ok' }
     case 'Degraded':
-      return { text: '降级', cls: 'bg-amber-100 text-amber-700' }
+      return { text: '降级', cls: 'bg-warn-weak text-warn' }
     case 'Dead':
-      return { text: '失效', cls: 'bg-rose-100 text-rose-700' }
+      return { text: '失效', cls: 'bg-danger-weak text-danger' }
     case 'Draining':
-      return { text: '下线中', cls: 'bg-violet-100 text-violet-700' }
+      return { text: '下线中', cls: 'bg-accent-weak text-accent' }
     case 'Pending':
-      return { text: '待探测', cls: 'bg-sky-100 text-sky-700' }
+      return { text: '待探测', cls: 'bg-accent-weak text-accent' }
     default:
-      return { text: state, cls: 'bg-slate-100 text-slate-600' }
+      return { text: state, cls: 'bg-panel-muted text-ink' }
   }
 }
 
@@ -93,28 +93,28 @@ function stateBadge(state: string, disabled?: boolean): { text: string; cls: str
 function subStatusBadge(status: string): { text: string; cls: string } {
   switch (status) {
     case 'ok':
-      return { text: '已同步', cls: 'bg-emerald-100 text-emerald-700' }
+      return { text: '已同步', cls: 'bg-ok-weak text-ok' }
     case 'never':
-      return { text: '未同步', cls: 'bg-slate-200 text-slate-600' }
+      return { text: '未同步', cls: 'bg-panel-muted text-ink' }
     case 'syncing':
-      return { text: '同步中', cls: 'bg-sky-100 text-sky-700' }
+      return { text: '同步中', cls: 'bg-accent-weak text-accent' }
     case 'degraded':
-      return { text: '部分失败', cls: 'bg-amber-100 text-amber-700' }
+      return { text: '部分失败', cls: 'bg-warn-weak text-warn' }
     case 'error':
-      return { text: '失败', cls: 'bg-rose-100 text-rose-700' }
+      return { text: '失败', cls: 'bg-danger-weak text-danger' }
     default:
-      return { text: status, cls: 'bg-slate-100 text-slate-600' }
+      return { text: status, cls: 'bg-panel-muted text-ink' }
   }
 }
 
 // 节点延迟连续色阶：返回 Tailwind 文字色类（<100ms 绿 … ≥800ms/超时 红）
 function latencyColor(ms?: number | null): string {
-  if (ms == null) return 'text-slate-400'
-  if (ms < 100) return 'text-emerald-600'
-  if (ms < 250) return 'text-lime-600'
-  if (ms < 500) return 'text-amber-600'
-  if (ms < 800) return 'text-orange-600'
-  return 'text-rose-600'
+  if (ms == null) return 'text-muted'
+  if (ms < 100) return 'text-ok'
+  if (ms < 250) return 'text-ok'
+  if (ms < 500) return 'text-warn'
+  if (ms < 800) return 'text-warn'
+  return 'text-danger'
 }
 
 function useApi<T>(fn: () => Promise<T>, deps: any[] = []) {
@@ -140,7 +140,7 @@ function useApi<T>(fn: () => Promise<T>, deps: any[] = []) {
 // 主应用
 // ===========================================================================
 
-type View = 'dashboard' | 'nodes' | 'import' | 'credentials' | 'probe' | 'subscriptions'
+type View = 'dashboard' | 'nodes' | 'import' | 'credentials' | 'probe' | 'subscriptions' | 'exports'
 
 const NAV: { key: View; label: string; icon: string }[] = [
   { key: 'dashboard', label: '概览', icon: '▦' },
@@ -148,6 +148,7 @@ const NAV: { key: View; label: string; icon: string }[] = [
   { key: 'import', label: '批量导入', icon: '↧' },
   { key: 'subscriptions', label: '机场订阅', icon: '☁' },
   { key: 'credentials', label: '南向凭据', icon: '🔑' },
+  { key: 'exports', label: '分发订阅', icon: '⇪' },
   { key: 'probe', label: '探测', icon: '◎' },
 ]
 
@@ -169,11 +170,16 @@ export default function App() {
 
   return (
     <div className="flex h-full">
-      {/* 侧边栏 */}
-      <aside className="w-52 shrink-0 bg-slate-900 text-slate-200 flex flex-col">
-        <div className="px-4 py-4 border-b border-slate-700/60">
-          <div className="text-lg font-bold text-white">iprelay</div>
-          <div className="text-xs text-slate-400">IP 代理中转站</div>
+      {/* 侧边栏（统一 panel，取消暗侧亮主割裂） */}
+      <aside className="w-56 shrink-0 bg-panel border-r border-line flex flex-col">
+        <div className="px-4 py-4 border-b border-line">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-accent grid place-items-center text-white font-bold">i</div>
+            <div>
+              <div className="text-base font-bold text-ink-strong">iprelay</div>
+              <div className="text-xs text-muted">IP 代理中转站</div>
+            </div>
+          </div>
         </div>
         <nav className="flex-1 p-2 space-y-1">
           {NAV.map((n) => (
@@ -181,7 +187,7 @@ export default function App() {
               key={n.key}
               onClick={() => setView(n.key)}
               className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition ${
-                view === n.key ? 'bg-brand-600 text-white' : 'hover:bg-slate-800 text-slate-300'
+                view === n.key ? 'bg-accent-weak text-accent font-medium' : 'hover:bg-panel-muted text-ink'
               }`}
             >
               <span className="w-4 text-center">{n.icon}</span>
@@ -193,19 +199,23 @@ export default function App() {
       </aside>
 
       {/* 主区 */}
-      <main className="flex-1 overflow-auto">
-        {view === 'dashboard' && <Dashboard onNotify={notify} go={setView} />}
-        {view === 'nodes' && <Nodes onNotify={notify} />}
-        {view === 'import' && <Import onNotify={notify} />}
-        {view === 'subscriptions' && <Subscriptions onNotify={notify} />}
-        {view === 'credentials' && <Credentials onNotify={notify} />}
-        {view === 'probe' && <Probe onNotify={notify} />}
+      <main className="flex-1 flex flex-col overflow-hidden">
+        <TopBar view={view} />
+        <div className="flex-1 overflow-auto">
+          {view === 'dashboard' && <Dashboard onNotify={notify} go={setView} />}
+          {view === 'nodes' && <Nodes onNotify={notify} />}
+          {view === 'import' && <Import onNotify={notify} />}
+          {view === 'subscriptions' && <Subscriptions onNotify={notify} />}
+          {view === 'credentials' && <Credentials onNotify={notify} />}
+          {view === 'exports' && <Exports onNotify={notify} />}
+          {view === 'probe' && <Probe onNotify={notify} />}
+        </div>
       </main>
 
       {toast && (
         <div
           className={`fixed top-4 right-4 z-50 px-4 py-2 rounded-lg shadow-lg text-sm text-white ${
-            toast.kind === 'ok' ? 'bg-emerald-600' : 'bg-rose-600'
+            toast.kind === 'ok' ? 'bg-ok' : 'bg-danger'
           }`}
         >
           {toast.msg}
@@ -219,11 +229,11 @@ function TokenBox({ token, onSave }: { token: string; onSave: (t: string) => voi
   const [editing, setEditing] = useState(false)
   const [val, setVal] = useState(token)
   return (
-    <div className="p-3 border-t border-slate-700/60">
+    <div className="p-3 border-t border-line">
       {editing ? (
         <div className="space-y-2">
           <input
-            className="w-full px-2 py-1 rounded bg-slate-800 border border-slate-600 text-xs text-white"
+            className="w-full px-2 py-1 rounded bg-panel-muted border border-line text-xs text-ink"
             placeholder="粘贴 x-admin-token"
             value={val}
             onChange={(e) => setVal(e.target.value)}
@@ -246,7 +256,7 @@ function TokenBox({ token, onSave }: { token: string; onSave: (t: string) => voi
         </div>
       ) : (
         <button
-          className="w-full text-left text-xs text-slate-400 hover:text-slate-200"
+          className="w-full text-left text-xs text-muted hover:text-ink"
           onClick={() => {
             setVal(token)
             setEditing(true)
@@ -260,6 +270,58 @@ function TokenBox({ token, onSave }: { token: string; onSave: (t: string) => voi
 }
 
 // ===========================================================================
+// 顶栏（参考 ai-control-console.html：breadcrumb + 状态 pill + 主题切换）
+// ===========================================================================
+
+function TopBar({ view }: { view: View }) {
+  const nav = NAV.find((n) => n.key === view)
+  const [stats, setStats] = useState<{ total?: number; healthy?: number } | null>(null)
+  const [theme, setTheme] = useState<string>(
+    () => document.documentElement.getAttribute('data-theme') || 'light',
+  )
+
+  useEffect(() => {
+    api
+      .overview()
+      .then((r) => setStats({ total: r.stats.total, healthy: r.stats.healthy }))
+      .catch(() => setStats(null))
+  }, [view])
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    document.documentElement.setAttribute('data-theme', next)
+    try {
+      localStorage.setItem('iprelay_theme', next)
+    } catch {
+      /* ignore */
+    }
+    setTheme(next)
+  }
+
+  return (
+    <header className="flex items-center gap-4 border-b border-line bg-panel px-5 py-3">
+      <div>
+        <h1 className="text-base font-bold text-ink-strong">{nav?.label}</h1>
+        <div className="text-xs text-muted">IP 代理中转站 · {nav?.label}</div>
+      </div>
+      <div className="flex-1" />
+      {stats && (
+        <span className="inline-flex items-center gap-2 rounded-full bg-panel-muted px-3 py-1.5 text-xs font-medium text-muted">
+          <span className="dot ok" />
+          节点池 {stats.healthy ?? 0}/{stats.total ?? 0} 在线
+        </span>
+      )}
+      <button
+        onClick={toggleTheme}
+        className="rounded-lg border border-line bg-panel-muted px-3 py-1.5 text-sm text-ink hover:border-accent hover:text-accent transition"
+      >
+        {theme === 'dark' ? '🌞 亮色' : '🌙 暗色'}
+      </button>
+    </header>
+  )
+}
+
+// ===========================================================================
 // Dashboard
 // ===========================================================================
 
@@ -267,25 +329,53 @@ function Dashboard({ onNotify, go }: { onNotify: (k: 'ok' | 'err', m: string) =>
   const { data, err, loading, reload } = useApi<Overview>(() => api.overview(), [])
   const ov = data
 
+  // 端到端可用性（南向代理 → 机场节点 → 外网）：验收「节点池放在机场上并可通」的实时可视化抓手
+  const [subCount, setSubCount] = useState<number | null>(null)
+  const [e2e, setE2e] = useState<{
+    reachable: boolean
+    latency_ms?: number | null
+    exit_ip?: string | null
+    http_status?: number | null
+    target?: string
+    proxy?: string
+    error?: string | null
+  } | null>(null)
+  const [e2eLoading, setE2eLoading] = useState(false)
+  const verifyE2e = () => {
+    setE2eLoading(true)
+    api
+      .e2eDiagnose()
+      .then(setE2e)
+      .catch((e) => onNotify('err', '端到端检测失败：' + (e as Error).message))
+      .finally(() => setE2eLoading(false))
+  }
+  useEffect(() => {
+    verifyE2e()
+    api
+      .listSubs()
+      .then((r) => setSubCount((r.items || []).length))
+      .catch(() => setSubCount(null))
+  }, [])
+
   return (
     <div className="p-6 space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">概览</h1>
+        <h1 className="text-xl font-bold text-ink-strong">概览</h1>
         <Button variant="ghost" onClick={reload}>
           刷新
         </Button>
       </div>
 
-      {err && <div className="text-rose-600 text-sm">加载失败：{err}</div>}
-      {loading && !ov && <div className="text-slate-400 text-sm">加载中…</div>}
+      {err && <div className="text-danger text-sm">加载失败：{err}</div>}
+      {loading && !ov && <div className="text-muted text-sm">加载中…</div>}
 
       {ov && (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Stat label="节点总数" value={ov.stats.total} accent="text-brand-600" />
-            <Stat label="可分配" value={ov.stats.assignable} accent="text-emerald-600" />
+            <Stat label="节点总数" value={ov.stats.total} accent="text-accent" />
+            <Stat label="可分配" value={ov.stats.assignable} accent="text-ok" />
             <Stat label="健康 / 降级 / 失效" value={`${ov.stats.healthy} / ${ov.stats.degraded} / ${ov.stats.dead}`} />
-            <Stat label="下线中" value={ov.stats.draining} accent="text-violet-600" />
+            <Stat label="下线中" value={ov.stats.draining} accent="text-accent" />
             <Stat label="上行流量" value={fmtBytes(ov.stats.bytes_up)} />
             <Stat label="下行流量" value={fmtBytes(ov.stats.bytes_down)} />
             <Stat label="当前连接" value={ov.stats.conns} />
@@ -333,16 +423,62 @@ function Dashboard({ onNotify, go }: { onNotify: (k: 'ok' | 'err', m: string) =>
               </div>
             </Card>
           </div>
+
+          {/* 验收可视化：南向凭证(订阅) → 节点池 → 端到端可通 */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card
+              title="端到端可用性（南向代理 → 机场节点 → 外网）"
+              right={
+                <Button variant="ghost" disabled={e2eLoading} onClick={verifyE2e}>
+                  {e2eLoading ? '检测中…' : '立即验证'}
+                </Button>
+              }
+            >
+              <div className="flex items-center gap-4">
+                <span
+                  className={`px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap ${
+                    e2e == null
+                      ? 'bg-panel-muted text-muted'
+                      : e2e.reachable
+                      ? 'bg-ok-weak text-ok'
+                      : 'bg-danger-weak text-danger'
+                  }`}
+                >
+                  {e2e == null ? '待检测' : e2e.reachable ? '✓ 可通' : '✗ 不可通'}
+                </span>
+                {e2e && (
+                  <dl className="text-sm space-y-1 flex-1">
+                    <Row k="出口 IP" v={e2e.exit_ip || '-'} />
+                    <Row k="延迟" v={e2e.latency_ms != null ? `${e2e.latency_ms} ms` : '-'} />
+                    <Row k="HTTP" v={e2e.http_status != null ? String(e2e.http_status) : '-'} />
+                    <Row k="代理入口" v={<span className="font-mono text-xs">{e2e.proxy}</span>} />
+                    {e2e.error && <Row k="错误" v={<span className="text-danger break-all">{e2e.error}</span>} />}
+                  </dl>
+                )}
+              </div>
+            </Card>
+
+            <Card title="机场订阅（南向凭证）">
+              <div className="flex items-center gap-3">
+                <div className="text-3xl font-bold text-accent">{subCount ?? '…'}</div>
+                <div className="text-xs text-muted leading-relaxed">
+                  已配置订阅数
+                  <br />
+                  节点池的来源（机场节点经此进入项目）
+                </div>
+              </div>
+            </Card>
+          </div>
         </>
       )}
     </div>
   )
 }
 
-function Stat({ label, value, accent = 'text-slate-800' }: { label: string; value: React.ReactNode; accent?: string }) {
+function Stat({ label, value, accent = 'text-ink-strong' }: { label: string; value: React.ReactNode; accent?: string }) {
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-      <div className="text-xs text-slate-400">{label}</div>
+    <div className="bg-panel rounded-xl shadow-sm border border-line p-4">
+      <div className="text-xs text-muted">{label}</div>
       <div className={`text-2xl font-bold mt-1 ${accent}`}>{value}</div>
     </div>
   )
@@ -350,8 +486,8 @@ function Stat({ label, value, accent = 'text-slate-800' }: { label: string; valu
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex justify-between">
-      <dt className="text-slate-400">{k}</dt>
-      <dd className="font-medium text-slate-700">{v}</dd>
+      <dt className="text-muted">{k}</dt>
+      <dd className="font-medium text-ink-strong">{v}</dd>
     </div>
   )
 }
@@ -437,7 +573,7 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">节点池（{total}）</h1>
+        <h1 className="text-xl font-bold text-ink-strong">节点池（{total}）</h1>
         <div className="flex gap-2 items-center text-sm">
           <input
             className="px-2 py-1 border rounded-lg text-sm"
@@ -465,12 +601,12 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
         </div>
       </div>
 
-      {err && <div className="text-rose-600 text-sm">加载失败：{err}</div>}
-      {loading && <div className="text-slate-400 text-sm">加载中…</div>}
+      {err && <div className="text-danger text-sm">加载失败：{err}</div>}
+      {loading && <div className="text-muted text-sm">加载中…</div>}
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-panel rounded-xl shadow-sm border border-line overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-500">
+          <thead className="bg-panel-muted text-muted">
             <tr>
               <th className="text-left px-3 py-2">出口</th>
               <th className="text-left px-3 py-2">协议</th>
@@ -485,10 +621,10 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
             {items.map((n) => {
               const b = stateBadge(n.state, n.disabled)
               return (
-                <tr key={n.id} className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => openDetail(n)}>
+                <tr key={n.id} className="border-t border-line hover:bg-panel-muted cursor-pointer" onClick={() => openDetail(n)}>
                   <td className="px-3 py-2 font-mono text-xs">
                     {n.host}:{n.port}
-                    {n.username && <div className="text-slate-400">@{n.username}</div>}
+                    {n.username && <div className="text-muted">@{n.username}</div>}
                   </td>
                   <td className="px-3 py-2">{n.proto}</td>
                   <td className="px-3 py-2">
@@ -498,7 +634,7 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
                   <td className={`px-3 py-2 ${latencyColor(n.health?.latency_ms)}`}>
                     {n.health?.latency_ms != null ? n.health.latency_ms + 'ms' : '-'}
                   </td>
-                  <td className="px-3 py-2 text-xs text-slate-500">
+                  <td className="px-3 py-2 text-xs text-muted">
                     {n.expire_at ? new Date(n.expire_at * 1000).toLocaleString() : '-'}
                   </td>
                   <td className="px-3 py-2 text-right space-x-1" onClick={(e) => e.stopPropagation()}>
@@ -520,7 +656,7 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
             })}
             {items.length === 0 && !loading && (
               <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-slate-400">
+                <td colSpan={7} className="px-3 py-8 text-center text-muted">
                   暂无节点，去「批量导入」添加
                 </td>
               </tr>
@@ -529,7 +665,7 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-sm text-slate-500">
+      <div className="flex items-center justify-between text-sm text-muted">
         <span>
           第 {offset + 1}–{Math.min(offset + limit, total)} / 共 {total}
         </span>
@@ -550,7 +686,7 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
               {testingId === detail.id ? '测试中…' : '单击测试'}
             </Button>
             {testResult && testResult.id === detail.id && (
-              <span className={`text-sm ${testResult.reachable ? 'text-emerald-600' : 'text-rose-600'}`}>
+              <span className={`text-sm ${testResult.reachable ? 'text-ok' : 'text-danger'}`}>
                 {testResult.reachable ? '✓ 可达' : '✗ 不可达'}
                 {testResult.latency_ms != null && ` · ${testResult.latency_ms}ms`}
                 {testResult.exit_ip && ` · 出口 ${testResult.exit_ip}`}
@@ -572,7 +708,7 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
           </div>
           {detail.geo && (
             <div className="mt-4">
-              <div className="font-semibold text-slate-600 mb-2">地理定位（Melissa IP 定位）</div>
+              <div className="font-semibold text-ink mb-2">地理定位（Melissa IP 定位）</div>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <Row k="IP" v={detail.geo.ip || '-'} />
                 <Row k="国家" v={detail.geo.country || '-'} />
@@ -589,15 +725,15 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
             </div>
           )}
           <div className="mt-4">
-            <div className="font-semibold text-slate-600 mb-2">最近探测记录</div>
-            {probes.length === 0 && <div className="text-slate-400 text-sm">暂无记录</div>}
+            <div className="font-semibold text-ink mb-2">最近探测记录</div>
+            {probes.length === 0 && <div className="text-muted text-sm">暂无记录</div>}
             <div className="space-y-1 max-h-48 overflow-auto">
               {probes.map((p, i) => (
                 <div key={i} className="text-xs flex gap-2">
-                  <span className={p.outcome?.ok ? 'text-emerald-600' : 'text-rose-600'}>
+                  <span className={p.outcome?.ok ? 'text-ok' : 'text-danger'}>
                     {p.outcome?.ok ? '✓' : '✗'}
                   </span>
-                  <span className="text-slate-500">
+                  <span className="text-muted">
                     {p.target} · {p.outcome?.latency_ms != null ? p.outcome.latency_ms + 'ms' : '-'}
                     {p.outcome?.exit_ip ? ' · 出口 ' + p.outcome.exit_ip : ''}
                   </span>
@@ -614,10 +750,10 @@ function Nodes({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void })
 function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-40 bg-black/30 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[85vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100">
-          <h3 className="font-semibold text-slate-700">{title}</h3>
-          <button className="text-slate-400 hover:text-slate-600" onClick={onClose}>
+      <div className="bg-panel rounded-xl shadow-xl max-w-2xl w-full max-h-[85vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-5 py-3 border-b border-line">
+          <h3 className="font-semibold text-ink-strong">{title}</h3>
+          <button className="text-muted hover:text-ink" onClick={onClose}>
             ✕
           </button>
         </div>
@@ -681,9 +817,9 @@ function Import({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void }
 
   return (
     <div className="p-6 space-y-4 max-w-4xl">
-      <h1 className="text-xl font-bold text-slate-800">批量导入</h1>
+      <h1 className="text-xl font-bold text-ink-strong">批量导入</h1>
       <Card>
-        <label className="block text-sm text-slate-500 mb-1">
+        <label className="block text-sm text-muted mb-1">
           代理清单（每行一条，支持 <code>ip:port:user:pass</code> / <code>ip port user pass</code> / <code>http://user:pass@ip:port</code>）
         </label>
         <textarea
@@ -725,7 +861,7 @@ function Import({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void }
       {preview && (
         <Card title={`解析报告：共 ${preview.report.total_lines} 行，成功 ${preview.report.parsed}，失败 ${preview.report.failed}`}>
           {preview.report.results?.filter((r: any) => !r.ok).length > 0 && (
-            <div className="mb-3 text-rose-600 text-xs">
+            <div className="mb-3 text-danger text-xs">
               {preview.report.results
                 .filter((r: any) => !r.ok)
                 .slice(0, 5)
@@ -735,7 +871,7 @@ function Import({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void }
           )}
           <div className="overflow-auto max-h-72">
             <table className="w-full text-xs">
-              <thead className="text-slate-500">
+              <thead className="text-muted">
                 <tr>
                   <th className="text-left px-2 py-1">出口</th>
                   <th className="text-left px-2 py-1">协议</th>
@@ -745,11 +881,11 @@ function Import({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void }
               </thead>
               <tbody>
                 {preview.preview.map((n: any, i: number) => (
-                  <tr key={i} className="border-t border-slate-100">
+                  <tr key={i} className="border-t border-line">
                     <td className="px-2 py-1 font-mono">{n.host}:{n.port}</td>
                     <td className="px-2 py-1">{n.proto}</td>
                     <td className="px-2 py-1">{n.username || '-'}</td>
-                    <td className="px-2 py-1 font-mono text-slate-500 break-all">{n.proxy_url}</td>
+                    <td className="px-2 py-1 font-mono text-muted break-all">{n.proxy_url}</td>
                   </tr>
                 ))}
               </tbody>
@@ -764,7 +900,7 @@ function Import({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void }
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="text-xs text-slate-500">{label}</span>
+      <span className="text-xs text-muted">{label}</span>
       <div className="mt-1">{children}</div>
     </label>
   )
@@ -777,13 +913,25 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Credentials({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void }) {
   const [items, setItems] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  // 每个凭据被多少个分发订阅引用（厘清「南向凭据」与「分发订阅」的关系，避免误以为重叠）
+  const [refCount, setRefCount] = useState<Record<string, number>>({})
   const [form, setForm] = useState({ username: '', password: '', enabled: true, remark: '', authorization_no: '', allowed_domains: '', max_conns: 0 })
 
   const load = () => {
     setLoading(true)
-    api
-      .listCreds()
-      .then((r) => setItems(r.items || []))
+    Promise.all([
+      api.listCreds().then((r) => setItems(r.items || [])).catch(() => setItems([])),
+      api
+        .listExports()
+        .then((r) => {
+          const m: Record<string, number> = {}
+          ;(r.items || []).forEach((e: any) => {
+            if (e.cred_id) m[e.cred_id] = (m[e.cred_id] || 0) + 1
+          })
+          setRefCount(m)
+        })
+        .catch(() => setRefCount({})),
+    ])
       .catch((e) => onNotify('err', '加载失败：' + (e as Error).message))
       .finally(() => setLoading(false))
   }
@@ -805,7 +953,7 @@ function Credentials({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => v
 
   return (
     <div className="p-6 space-y-4 max-w-4xl">
-      <h1 className="text-xl font-bold text-slate-800">南向凭据</h1>
+      <h1 className="text-xl font-bold text-ink-strong">南向凭据</h1>
       <Card title="新增 / 更新凭据">
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           <Field label="用户名 *">
@@ -836,26 +984,37 @@ function Credentials({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => v
       </Card>
 
       <Card title="已注册凭据">
-        {loading && <div className="text-slate-400 text-sm">加载中…</div>}
+        <div className="mb-3 rounded-lg border border-line bg-panel-muted px-3 py-2 text-xs text-muted">
+          本页管理「身份与权限」（谁可连 iprelay 的 1088/8088、限流、域名白名单）。
+          「分发订阅」页基于这里的某个凭据，把节点池导出成 Clash/v2Ray/SS 订阅链接——
+          <b className="text-ink">二者不重叠、是串联互补</b>（1 个凭据可被多个分发引用）。
+        </div>
+        {loading && <div className="text-muted text-sm">加载中…</div>}
         <div className="overflow-auto">
           <table className="w-full text-sm">
-            <thead className="text-slate-500">
+            <thead className="text-muted">
               <tr>
                 <th className="text-left px-2 py-1">用户名</th>
                 <th className="text-left px-2 py-1">密码</th>
                 <th className="text-left px-2 py-1">授权编号</th>
                 <th className="text-left px-2 py-1">域名白名单</th>
+                <th className="text-left px-2 py-1">分发引用</th>
                 <th className="text-left px-2 py-1">状态</th>
                 <th className="text-right px-2 py-1">操作</th>
               </tr>
             </thead>
             <tbody>
               {items.map((c) => (
-                <tr key={c.id} className="border-t border-slate-100">
+                <tr key={c.id} className="border-t border-line">
                   <td className="px-2 py-1">{c.username}</td>
                   <td className="px-2 py-1 font-mono">{c.password}</td>
                   <td className="px-2 py-1">{c.authorization_no || '-'}</td>
-                  <td className="px-2 py-1 text-xs text-slate-500">{(c.allowed_domains || []).join(', ') || '-'}</td>
+                  <td className="px-2 py-1 text-xs text-muted">{(c.allowed_domains || []).join(', ') || '-'}</td>
+                  <td className="px-2 py-1">
+                    <span className="rounded bg-accent-weak px-2 py-0.5 text-xs font-medium text-accent">
+                      {refCount[c.id] || 0} 个分发
+                    </span>
+                  </td>
                   <td className="px-2 py-1">{c.enabled ? '启用' : '停用'}</td>
                   <td className="px-2 py-1 text-right">
                     <Button
@@ -877,7 +1036,7 @@ function Credentials({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => v
               ))}
               {items.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={6} className="px-2 py-6 text-center text-slate-400">
+                  <td colSpan={7} className="px-2 py-6 text-center text-muted">
                     暂无凭据
                   </td>
                 </tr>
@@ -975,7 +1134,7 @@ function Subscriptions({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
   return (
     <div className="p-6 space-y-4 max-w-5xl">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">机场订阅</h1>
+        <h1 className="text-xl font-bold text-ink-strong">机场订阅</h1>
         <Button onClick={() => setShowForm((v) => !v)}>{showForm ? '收起' : '新增订阅'}</Button>
       </div>
 
@@ -1041,12 +1200,12 @@ function Subscriptions({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
         </Card>
       )}
 
-      {loading && <div className="text-slate-400 text-sm">加载中…</div>}
+      {loading && <div className="text-muted text-sm">加载中…</div>}
 
       <Card title={`订阅列表（${items.length}）`}>
         <div className="overflow-auto">
           <table className="w-full text-sm">
-            <thead className="text-slate-500">
+            <thead className="text-muted">
               <tr>
                 <th className="text-left px-2 py-1">名称</th>
                 <th className="text-left px-2 py-1">链接</th>
@@ -1061,26 +1220,26 @@ function Subscriptions({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
               {items.map((sub) => {
                 const b = subStatusBadge(sub.last_status)
                 return (
-                  <tr key={sub.id} className="border-t border-slate-100 hover:bg-slate-50">
+                  <tr key={sub.id} className="border-t border-line hover:bg-panel-muted">
                     <td className="px-2 py-1 font-medium">{sub.name}</td>
-                    <td className="px-2 py-1 font-mono text-xs text-slate-500 max-w-[220px] truncate" title={sub.url}>
+                    <td className="px-2 py-1 font-mono text-xs text-muted max-w-[220px] truncate" title={sub.url}>
                       {sub.url_masked || sub.url}
                     </td>
                     <td className="px-2 py-1">
                       <span className={`px-2 py-0.5 rounded-full text-xs ${b.cls}`}>{b.text}</span>
                       {sub.last_error && (
-                        <div className="text-rose-500 text-xs mt-0.5 max-w-[200px] truncate" title={sub.last_error}>
+                        <div className="text-danger text-xs mt-0.5 max-w-[200px] truncate" title={sub.last_error}>
                           {sub.last_error}
                         </div>
                       )}
                     </td>
                     <td className="px-2 py-1">
-                      <button className="text-brand-600 hover:underline" onClick={() => openNodes(sub)}>
+                      <button className="text-accent hover:underline" onClick={() => openNodes(sub)}>
                         {sub.node_count}
                       </button>
                     </td>
                     <td className="px-2 py-1 text-xs">{sub.enabled ? `${sub.interval_secs}s` : '禁用'}</td>
-                    <td className="px-2 py-1 text-xs text-slate-500">
+                    <td className="px-2 py-1 text-xs text-muted">
                       {sub.last_sync_at ? new Date(sub.last_sync_at * 1000).toLocaleString() : '-'}
                     </td>
                     <td className="px-2 py-1 text-right space-x-1 whitespace-nowrap">
@@ -1099,7 +1258,7 @@ function Subscriptions({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
               })}
               {items.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={7} className="px-2 py-6 text-center text-slate-400">
+                  <td colSpan={7} className="px-2 py-6 text-center text-muted">
                     暂无订阅，点「新增订阅」导入你的机场链接
                   </td>
                 </tr>
@@ -1110,17 +1269,17 @@ function Subscriptions({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
       </Card>
 
       {/* 状态识别色图例 */}
-      <div className="flex flex-wrap gap-3 text-xs text-slate-500">
-        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">已同步</span>
-        <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">同步中</span>
-        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">部分失败</span>
-        <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">失败</span>
-        <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">未同步</span>
+      <div className="flex flex-wrap gap-3 text-xs text-muted">
+        <span className="px-2 py-0.5 rounded-full bg-ok-weak text-ok">已同步</span>
+        <span className="px-2 py-0.5 rounded-full bg-accent-weak text-accent">同步中</span>
+        <span className="px-2 py-0.5 rounded-full bg-warn-weak text-warn">部分失败</span>
+        <span className="px-2 py-0.5 rounded-full bg-danger-weak text-danger">失败</span>
+        <span className="px-2 py-0.5 rounded-full bg-panel-muted text-ink">未同步</span>
       </div>
 
       {selected && (
         <Modal title={`订阅节点 · ${selected.name}（${subNodes.length}）`} onClose={() => setSelected(null)}>
-          <div className="text-xs text-slate-500 mb-2">
+          <div className="text-xs text-muted mb-2">
             同步状态：
             <span className={`px-2 py-0.5 rounded-full ${subStatusBadge(selected.last_status).cls}`}>
               {subStatusBadge(selected.last_status).text}
@@ -1128,7 +1287,7 @@ function Subscriptions({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
           </div>
           <div className="overflow-auto max-h-80 border rounded-lg">
             <table className="w-full text-xs">
-              <thead className="bg-slate-50 text-slate-500 sticky top-0">
+              <thead className="bg-panel-muted text-muted sticky top-0">
                 <tr>
                   <th className="text-left px-2 py-1">出口</th>
                   <th className="text-left px-2 py-1">协议</th>
@@ -1140,7 +1299,7 @@ function Subscriptions({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
                 {subNodes.map((n, i) => {
                   const b = stateBadge(n.state, n.disabled)
                   return (
-                    <tr key={i} className="border-t border-slate-100">
+                    <tr key={i} className="border-t border-line">
                       <td className="px-2 py-1 font-mono">{n.host}:{n.port}</td>
                       <td className="px-2 py-1">{n.proto}</td>
                       <td className="px-2 py-1">
@@ -1154,7 +1313,7 @@ function Subscriptions({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
                 })}
                 {subNodes.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-2 py-6 text-center text-slate-400">
+                    <td colSpan={4} className="px-2 py-6 text-center text-muted">
                       该订阅暂无节点（尝试「同步」）
                     </td>
                   </tr>
@@ -1175,7 +1334,7 @@ function Subscriptions({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
 function Probe({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void }) {
   return (
     <div className="p-6 space-y-5 max-w-5xl">
-      <h1 className="text-xl font-bold text-slate-800">探测</h1>
+      <h1 className="text-xl font-bold text-ink-strong">探测</h1>
       <BatchCheck onNotify={onNotify} />
       <PoolProbe onNotify={onNotify} />
       <ProbeStrategy onNotify={onNotify} />
@@ -1187,7 +1346,7 @@ function ResultTable({ items }: { items: ProbeItem[] }) {
   return (
     <div className="overflow-auto max-h-80 border rounded-lg mt-3">
       <table className="w-full text-xs">
-        <thead className="bg-slate-50 text-slate-500 sticky top-0">
+        <thead className="bg-panel-muted text-muted sticky top-0">
           <tr>
             <th className="text-left px-2 py-1">出口</th>
             <th className="text-left px-2 py-1">协议</th>
@@ -1200,16 +1359,16 @@ function ResultTable({ items }: { items: ProbeItem[] }) {
         </thead>
         <tbody>
           {items.map((it, i) => (
-            <tr key={i} className="border-t border-slate-100">
+            <tr key={i} className="border-t border-line">
               <td className="px-2 py-1 font-mono">{it.endpoint}</td>
               <td className="px-2 py-1">{it.proto}</td>
               <td className="px-2 py-1">
-                <span className={it.ok ? 'text-emerald-600' : 'text-rose-600'}>{it.ok ? '✓' : '✗'}</span>
+                <span className={it.ok ? 'text-ok' : 'text-danger'}>{it.ok ? '✓' : '✗'}</span>
               </td>
               <td className="px-2 py-1">{it.latency_ms != null ? it.latency_ms + 'ms' : '-'}</td>
               <td className="px-2 py-1">{it.http_status ?? '-'}</td>
               <td className="px-2 py-1">{it.exit_ip ?? '-'}</td>
-              <td className="px-2 py-1 text-rose-500">{it.error ?? ''}</td>
+              <td className="px-2 py-1 text-danger">{it.error ?? ''}</td>
             </tr>
           ))}
         </tbody>
@@ -1271,10 +1430,10 @@ function BatchCheck({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => vo
         </Button>
       </div>
       {result && (
-        <div className="text-sm text-slate-600 mt-3">
-          可用 <b className="text-emerald-600">{result.usable}</b> / 共 {result.total}（不可用 {result.unusable}）
+        <div className="text-sm text-ink mt-3">
+          可用 <b className="text-ok">{result.usable}</b> / 共 {result.total}（不可用 {result.unusable}）
           {result.imported && (
-            <span className="ml-2 text-brand-600">· 已入库：新增 {result.imported.inserted}，更新 {result.imported.updated}</span>
+            <span className="ml-2 text-accent">· 已入库：新增 {result.imported.inserted}，更新 {result.imported.updated}</span>
           )}
         </div>
       )}
@@ -1337,8 +1496,8 @@ function PoolProbe({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => voi
         </Button>
       </div>
       {result && (
-        <div className="text-sm text-slate-600 mt-3">
-          可用 <b className="text-emerald-600">{result.usable}</b> / 共 {result.total}
+        <div className="text-sm text-ink mt-3">
+          可用 <b className="text-ok">{result.usable}</b> / 共 {result.total}
         </div>
       )}
       {result && <ResultTable items={result.items} />}
@@ -1401,7 +1560,7 @@ function ProbeStrategy({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
       .finally(() => setSaving(false))
   }
 
-  if (loading && !cfg) return <Card title="探测策略"><div className="text-slate-400 text-sm">加载中…</div></Card>
+  if (loading && !cfg) return <Card title="探测策略"><div className="text-muted text-sm">加载中…</div></Card>
   if (!cfg) return null
   const p = cfg.probe
 
@@ -1409,7 +1568,7 @@ function ProbeStrategy({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
     <Card title="探测策略（运行时热切换）">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <div className="text-sm text-slate-500 mb-1">探测模式（按时全量 / 分级+被动）</div>
+          <div className="text-sm text-muted mb-1">探测模式（按时全量 / 分级+被动）</div>
           <div className="flex gap-2">
             <select className="border rounded px-2 py-1 text-sm flex-1" value={mode} onChange={(e) => setMode(e.target.value)}>
               <option value="full">full（按时全量）</option>
@@ -1417,7 +1576,7 @@ function ProbeStrategy({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
             </select>
             <Button onClick={saveMode} disabled={saving}>切换</Button>
           </div>
-          <div className="text-sm text-slate-500 mt-4 mb-1">调度策略</div>
+          <div className="text-sm text-muted mt-4 mb-1">调度策略</div>
           <div className="flex gap-2">
             <select className="border rounded px-2 py-1 text-sm flex-1" value={strategy} onChange={(e) => setStrategy(e.target.value)}>
               <option value="weighted">weighted（加权随机）</option>
@@ -1449,5 +1608,203 @@ function ProbeStrategy({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) =>
         </div>
       </div>
     </Card>
+  )
+}
+
+// ===========================================================================
+// 分发订阅（导出给 Clash / v2Ray / SS 等外部 App）
+// ===========================================================================
+
+function Exports({ onNotify }: { onNotify: (k: 'ok' | 'err', m: string) => void }) {
+  const [items, setItems] = useState<any[]>([])
+  const [creds, setCreds] = useState<any[]>([])
+  const [subs, setSubs] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  // 新建表单
+  const [credId, setCredId] = useState('')
+  const [mode, setMode] = useState<'entry' | 'upstream'>('entry')
+  const [subId, setSubId] = useState('')
+  const [format, setFormat] = useState<'clash' | 'ss' | 'v2ray'>('clash')
+  const [remark, setRemark] = useState('')
+  // 对外基础地址：当 Clash 与 iprelay 不在同一台机器时，替换 127.0.0.1 使用
+  const [extBase, setExtBase] = useState('')
+
+  const load = () => {
+    setLoading(true)
+    Promise.all([
+      api.listExports().then((r) => setItems(r.items || [])).catch(() => setItems([])),
+      api.listCreds().then((r) => setCreds(r.items || [])).catch(() => setCreds([])),
+      api.listSubs().then((r) => setSubs(r.items || [])).catch(() => setSubs([])),
+    ])
+      .catch((e) => onNotify('err', '加载失败：' + (e as Error).message))
+      .finally(() => setLoading(false))
+  }
+  useEffect(load, [])
+
+  // 预选凭据 / 订阅
+  useEffect(() => {
+    if (!credId && creds.length) setCredId(creds[0].id)
+    if (mode === 'upstream' && !subId && subs.length) setSubId(subs[0].id)
+  }, [creds, subs, credId, subId, mode])
+
+  const submit = () => {
+    if (!credId) return onNotify('err', '请先创建南向凭据')
+    if (mode === 'upstream' && !subId) return onNotify('err', 'upstream 模式需选择上游订阅')
+    api
+      .createExport({
+        cred_id: credId,
+        mode,
+        sub_id: mode === 'upstream' ? subId : undefined,
+        format,
+        remark: remark || undefined,
+        tags: [],
+      })
+      .then(() => {
+        onNotify('ok', '分发订阅已创建')
+        setRemark('')
+        load()
+      })
+      .catch((e) => onNotify('err', '创建失败：' + (e as Error).message))
+  }
+
+  const remove = (token: string) => {
+    api
+      .deleteExport(token)
+      .then(() => {
+        onNotify('ok', '已删除')
+        load()
+      })
+      .catch((e) => onNotify('err', '删除失败：' + (e as Error).message))
+  }
+
+  // 把后端给的 url 中的 127.0.0.1:port 替换为用户填的对外地址（仅替换 host:port 部分）
+  const rewriteUrl = (url: string) => {
+    if (!extBase.trim()) return url
+    try {
+      const u = new URL(url)
+      const base = new URL(extBase.trim())
+      return url.replace(`${u.protocol}//${u.host}`, `${base.protocol}//${base.host}`)
+    } catch {
+      return url
+    }
+  }
+
+  const copy = (url: string) => {
+    const finalUrl = rewriteUrl(url)
+    navigator.clipboard?.writeText(finalUrl).then(
+      () => onNotify('ok', '已复制订阅链接'),
+      () => onNotify('err', '复制失败，请手动复制'),
+    )
+  }
+
+  return (
+    <div className="p-6 space-y-4 max-w-5xl">
+      <h1 className="text-xl font-bold text-ink-strong">分发订阅</h1>
+
+      {/* 避坑提示：502 根因 */}
+      <div className="rounded-lg border border-warn bg-warn-weak p-3 text-sm text-warn">
+        <div className="font-semibold">⚠️ 导入到 Clash 出现 502？这是 Clash 端网络配置问题</div>
+        <p className="mt-1 leading-relaxed">
+          Clash Verge 在「系统代理」模式下，会用自身代理出口去拉订阅链接。如果你填的是
+          <code className="mx-1 rounded bg-warn-weak px-1">127.0.0.1:18080</code>，
+          请求被发到远端代理后无法访问本机回环地址 → <b>502 Bad Gateway</b>。
+          解决办法（二选一）：
+        </p>
+        <ul className="mt-1 list-disc pl-5 space-y-0.5">
+          <li>导入前在 Clash Verge 里<b>临时关闭「系统代理」</b>，导入完成后再打开；</li>
+          <li>或者把下面链接里的 <code className="mx-1 rounded bg-warn-weak px-1">127.0.0.1</code> 换成
+            iprelay 机器的<b>对外可达地址</b>（局域网 IP 或反代域名），在下方「对外基础地址」里填后复制。</li>
+        </ul>
+      </div>
+
+      <Card title="新建分发">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <Field label="凭据 *">
+            <select className="w-full border rounded px-2 py-1 text-sm" value={credId} onChange={(e) => setCredId(e.target.value)}>
+              {creds.map((c) => (
+                <option key={c.id} value={c.id}>{c.username || c.id}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="模式 *">
+            <select className="w-full border rounded px-2 py-1 text-sm" value={mode} onChange={(e) => setMode(e.target.value as any)}>
+              <option value="entry">entry（推荐：Clash 只看到 1088/8088 入口，由 iprelay 选节点）</option>
+              <option value="upstream">upstream（Clash 直接看到上游机场节点）</option>
+            </select>
+          </Field>
+          {mode === 'upstream' && (
+            <Field label="上游订阅 *">
+              <select className="w-full border rounded px-2 py-1 text-sm" value={subId} onChange={(e) => setSubId(e.target.value)}>
+                {subs.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}（{s.node_count} 节点）</option>
+                ))}
+              </select>
+            </Field>
+          )}
+          <Field label="格式 *">
+            <select className="w-full border rounded px-2 py-1 text-sm" value={format} onChange={(e) => setFormat(e.target.value as any)}>
+              <option value="clash">clash（YAML，Clash Verge 用）</option>
+              <option value="ss">ss（Shadowsocks）</option>
+              <option value="v2ray">v2ray（JSON，v2RayN 用）</option>
+            </select>
+          </Field>
+          <Field label="备注">
+            <input className="w-full border rounded px-2 py-1 text-sm" value={remark} onChange={(e) => setRemark(e.target.value)} />
+          </Field>
+          <Field label="对外基础地址（可选）">
+            <input className="w-full border rounded px-2 py-1 text-sm" placeholder="如 http://192.168.1.50:18080" value={extBase} onChange={(e) => setExtBase(e.target.value)} />
+          </Field>
+        </div>
+        <div className="mt-3">
+          <Button onClick={submit}>创建分发</Button>
+        </div>
+      </Card>
+
+      <Card title="已分发订阅">
+        {loading ? (
+          <div className="text-sm text-muted">加载中…</div>
+        ) : items.length === 0 ? (
+          <div className="text-sm text-muted">暂无分发，先创建一个。</div>
+        ) : (
+          <div className="space-y-3">
+            {items.map((it) => {
+              const finalUrl = rewriteUrl(it.url)
+              const credName = creds.find((c) => c.id === it.cred_id)?.username || it.cred_id
+              return (
+                <div key={it.token} className="rounded-lg border border-line p-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="rounded bg-accent-weak px-2 py-0.5 text-accent">{it.format}</span>
+                      <span className="rounded bg-panel-muted px-2 py-0.5 text-muted">{it.mode}</span>
+                      <span className="rounded bg-panel-muted px-2 py-0.5 text-muted">基于凭据 {credName}</span>
+                      <span className="text-muted">{it.remark || '-'}</span>
+                      {it.enabled ? (
+                        <span className="rounded bg-ok-weak px-2 py-0.5 text-ok">启用</span>
+                      ) : (
+                        <span className="rounded bg-panel-muted px-2 py-0.5 text-ink">禁用</span>
+                      )}
+                      <span className="text-xs text-muted">命中 {it.hits} 次</span>
+                    </div>
+                    <Button variant="ghost" onClick={() => remove(it.token)}>删除</Button>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <input
+                      className="flex-1 border border-line rounded px-2 py-1 font-mono text-xs text-ink bg-panel-muted"
+                      readOnly
+                      value={finalUrl}
+                    />
+                    <Button variant="soft" onClick={() => copy(it.url)}>复制链接</Button>
+                  </div>
+                  {extBase.trim() && finalUrl !== it.url && (
+                    <div className="mt-1 text-xs text-warn">已把 127.0.0.1 替换为对外地址（复制的是替换后的链接）。</div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
   )
 }

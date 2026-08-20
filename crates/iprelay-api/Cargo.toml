@@ -13,6 +13,7 @@ iprelay-probe = { workspace = true }
 iprelay-subscription = { workspace = true }
 iprelay-store = { workspace = true }
 iprelay-dataplane = { workspace = true }
+reqwest = { workspace = true }
 axum = { workspace = true }
 tower = { workspace = true }
 tower-http = { workspace = true }

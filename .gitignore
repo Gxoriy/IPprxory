@@ -1,2 +1,23 @@
-# 项目排除路径
+# 项目排除路径（Rust 构建目录：含交叉编译 target-lin 与历史 target2..9）
 /target/
+/target-*/
+/target[0-9]*/
+
+# 运行时数据 / 日志 / 临时 / sing-box 临时配置
+/data/
+/logs/
+/tmp/
+/bridge/
+
+# 前端构建历史备份（vite outDir 会被覆盖，备份另存）
+/web_bak*/
+/web_prev*/
+/web_vanilla_old/
+
+# 通用备份文件（含本机 Cargo.toml.bak / Cargo.lock.bak 之类）
+*.bak
+
+# OS / 编辑器
+.DS_Store
+*.swp
+Thumbs.db
